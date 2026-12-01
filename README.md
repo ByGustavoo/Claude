@@ -20,6 +20,8 @@
 
 * ✂️ 5 Agentes da equipe de cortes do YouTube, com os scripts Python que fazem o trabalho pesado
 
+* 📟 1 linha de status do Claude Code, com modelo, projeto, uso da sessão e da semana, contexto e cache
+
 
 <br>
 
@@ -157,6 +159,24 @@ $ cp Claude/agentes/tiktok/*.md ~/.claude/agents/
 $ cp Claude/agentes/youtube/*.md ~/.claude/agents/
 ```
 
+🔹 Linha de status
+```bash
+# Copia o script da linha de status para a pasta de scripts do Claude Code
+$ mkdir -p ~/.claude/scripts
+$ cp Claude/linha-de-status/statusline.js ~/.claude/scripts/
+```
+
+```json
+// Em ~/.claude/settings.json
+"statusLine": {
+  "type": "command",
+  "command": "node ~/.claude/scripts/statusline.js",
+  "refreshInterval": 60
+}
+```
+
+A linha mostra o modelo e o esforço, a pasta e a branch do git (com arquivos alterados e commits por enviar ou puxar), o uso da sessão e da semana com barra e data de renovação, o contexto, a duração da sessão e o aproveitamento do cache com o horário em que ele esfria. As porcentagens vão do verde ao vermelho conforme o consumo sobe.
+
 
 <br>
 
@@ -176,6 +196,8 @@ $ cp Claude/agentes/youtube/*.md ~/.claude/agents/
 ├── ferramentas
 │   └── youtube-cortes            Scripts Python dos cortes: busca, download, transcrição, corte, legenda e capa
 ├── java-clean-architecture.md    Backend Java e Spring com Clean Architecture
+├── linha-de-status
+│   └── statusline.js             Linha de status do Claude Code: modelo, projeto, uso, contexto e cache
 ├── project-classifier.md         Classificação do projeto e fluxo de release
 ├── project-video.md              Vídeo de apresentação em 4K com motion graphics
 ├── project-video

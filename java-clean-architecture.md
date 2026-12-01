@@ -142,10 +142,12 @@ Keep mapping mechanical. The moment a mapper starts computing a value or decidin
 
 Name controller methods — and the methods of the `*Docs` interface they implement — after what they do in the domain, in the project's language, never after the HTTP verb. `getCartoes`, `postCartao`, `putCartao` and `deleteCartao` are exactly the names this rule replaces:
 
-- `POST` that creates → `salvar<Recurso>` (`salvarCartao`). A `POST` that appends to an existing resource takes the verb of its action (`registrarPreco`).
+- `POST` → `salvar<Recurso>` (`salvarCartao`), also when it appends to an existing resource (`salvarPreco`, `salvarAporte`, `salvarPagamentoFatura`). Never `registrar`, `criar` or `cadastrar`: the user rejected `registrar` explicitly.
 - `PUT` → `atualizar<Recurso>` (`atualizarCartao`).
 - `DELETE` → `deletar<Recurso>` (`deletarCartao`), the same verb as the service's `deletar`.
 - `GET` of a collection → `listar<Recursos>` (`listarCartoes`, `listarDespesasRecorrentes`). `GET` of one item or of a computed summary → `buscar<Recurso>` (`buscarFatura`, `buscarCarteira`, `buscarVisaoGeral`, `buscarResumo`).
+
+Order the methods by HTTP verb, in the controller and in its `*Docs` alike: every `GET` first, then every `POST`, then every `PUT`/`PATCH`, and every `DELETE` last. Within a group, keep the resource's main operation before the ones on sub-resources (`salvarMeta` before `salvarPreco`).
 
 Routes are written in the project's language too: nouns, plural for collections, kebab-case, no accents — `/v1/contas`, `/v1/contas/origens`, `/v1/despesas-recorrentes`, `/v1/metas/{id}/precos`, `/v1/orcamentos/visao-geral`. When a frontend consumes the API, a route is contract: change it in the `*Docs` mapping, in the frontend's route file and in the API contract document in the same piece of work.
 
@@ -264,6 +266,8 @@ public class RequisicaoInvalidaException extends RuntimeException {
 ```
 
 The blank line after the class declaration stays; the one before the closing brace does not. The same rule applies to methods, enums, interfaces, and records. In a record whose components are spread over several lines, the blank line before `) {}` is part of the component list and is kept — the rule is about `}` closing a body, not about a record header.
+
+**Helper methods belong to the instance and are as private as their callers allow.** In a service, controller, exception handler, configuration class or enum, a helper method is `private` and not `static`; a method reference to it is `this::metodo`, not `Classe::metodo`. Use `static` only where no instance exists: utility classes (`*Util`), Specification classes, a record's static factory (`VariacaoDTO.entre`) and the helpers that factory calls, and the `@Named` methods a MapStruct `uses` class exposes. Make a method `public` only when another class calls it or the framework does (`@Bean`, `@ExceptionHandler`, `@Scheduled`, `@EventListener`, an override). The user rejected `private static` helpers in services explicitly.
 
 **Write a literal used in one place directly where it is used.** A `private static final` constant holding a literal exists only when the same value is referenced in two or more places in the class. A message thrown once, a label string, a page size, a scale used by a single `setScale` — each goes literal at its point of use:
 
@@ -437,7 +441,7 @@ Dates that feed a query or a request are relative to today (`LocalDate.now().min
 
 One test per endpoint, calling the helper that matches the verb: `testGet`, `testPost`, `testPut`, `testDelete`. The helpers already assert the success status (200, 201, 200, 204), so the test body is only the ID lookup and the call.
 
-Request bodies live as JSON files in `src/test/resources/requests/<recurso>/`, named after the controller action: `salvarContaRequest.json`, `atualizarContaRequest.json`, `registrarAporteRequest.json`. A value that only exists at runtime (an ID of a seeded record, today's date) is written in the JSON as the string `"%s"` and filled in with `.formatted(...)` in the order it appears in the file:
+Request bodies live as JSON files in `src/test/resources/requests/<recurso>/`, named after the controller action: `salvarContaRequest.json`, `atualizarContaRequest.json`, `salvarAporteRequest.json`. A value that only exists at runtime (an ID of a seeded record, today's date) is written in the JSON as the string `"%s"` and filled in with `.formatted(...)` in the order it appears in the file:
 
 ```json
 {
