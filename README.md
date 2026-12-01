@@ -12,15 +12,17 @@
 
 ## 🚀 Conteúdo do Repositório
 
-* 🧠 1 arquivo de instruções globais (`CLAUDE.md`)
+O conteúdo é separado por assunto, e cada pasta reúne a skill com tudo o que ela usa (agentes, modelos e scripts):
 
-* 🧩 10 Skills especializadas em Markdown
+<br>
 
-* 🤖 9 Agentes da equipe de vídeos do TikTok
-
-* ✂️ 5 Agentes da equipe de cortes do YouTube, com os scripts Python que fazem o trabalho pesado
-
-* 📟 1 linha de status do Claude Code, com modelo, projeto, uso da sessão e da semana, contexto e cache
+| Pasta | O que tem |
+|---|---|
+| 🧠 `CLAUDE.md` | Instruções globais, válidas para todos os projetos |
+| 💻 `desenvolvimento/` | 7 skills de programação: onboarding, classificação, backend Java, interface web, testes, revisão e publicação |
+| 🎬 `videos/` | 2 skills de vídeo animado (apresentação de projeto e vídeos do Explica Aí) e os 9 agentes da equipe do TikTok |
+| ✂️ `cortes/` | A skill de cortes do YouTube para o TikTok, os 5 agentes da equipe e os scripts Python que fazem o trabalho pesado |
+| ⚙️ `claude-code/` | Configuração do próprio Claude Code: a linha de status com modelo, projeto, uso da sessão e da semana, contexto e cache |
 
 
 <br>
@@ -30,18 +32,34 @@
 
 <br>
 
+### 💻 Desenvolvimento
+
 | Skill | Quando é acionada |
 |---|---|
 | 🗂️ `start-project` | Abrir um repositório desconhecido, auditá-lo e criar ou atualizar o `CLAUDE.md` e o `README.md` a partir de fatos verificados |
 | 🔍 `project-classifier` | Classificar o tipo do projeto com base em evidências reais e derivar o fluxo de publicação e as skills que se aplicam |
-| 🎨 `elite-web-experience` | Qualquer trabalho de interface web — layout, componentes, CSS, tipografia, acessibilidade, responsividade e animações, inclusive as páginas de erro 404, 403 e de falha geral |
 | ☕ `java-clean-architecture` | Backend Java / Kotlin / Spring Boot — fronteiras de Clean Architecture, portas e adaptadores, JPA, transações e semântica REST |
+| 🎨 `elite-web-experience` | Qualquer trabalho de interface web — layout, componentes, CSS, tipografia, acessibilidade, responsividade e animações, inclusive as páginas de erro 404, 403 e de falha geral |
 | ✅ `testing` | Definir e executar a estratégia de testes proporcional ao risco da mudança, antes de declarar qualquer trabalho concluído |
-| 🎬 `project-video` | Pedido de vídeo de apresentação, demo ou motion graphics — analisa o projeto, destaca as principais ferramentas e renderiza em 4K com Remotion, com GIF para o README |
-| 📱 `short-form-video` | Vídeo vertical narrado para TikTok, Reels ou Shorts — roteiro, voz, legendas palavra por palavra e motion graphics em 4K 60 fps, seguindo as correções já feitas e a marca do canal |
-| ✂️ `youtube-cortes` | Cortes verticais 9:16 de vídeos longos do YouTube para o TikTok, só de fontes com permissão — busca, transcrição na GPU, escolha dos momentos com nota, enquadramento automático, legenda palavra por palavra, capa e descrição com crédito |
 | 🕵️ `code-review` | Revisar um diff em busca de regressões, falhas de segurança, perda de dados e regras de negócio quebradas |
 | 🚀 `release-project` | Preparar e publicar as mudanças — inspeção do diff, numeração sequencial do commit e escolha entre push direto ou Pull Request |
+
+<br>
+
+### 🎬 Vídeos
+
+| Skill | Quando é acionada |
+|---|---|
+| 🎞️ `project-video` | Pedido de vídeo de apresentação, demo ou motion graphics — analisa o projeto, destaca as principais ferramentas e renderiza em 4K com Remotion, com GIF para o README |
+| 📱 `short-form-video` | Vídeo vertical narrado para TikTok, Reels ou Shorts — roteiro, voz, legendas palavra por palavra e motion graphics em 4K 60 fps, seguindo as correções já feitas e a marca do canal |
+
+<br>
+
+### ✂️ Cortes
+
+| Skill | Quando é acionada |
+|---|---|
+| ✂️ `youtube-cortes` | Cortes verticais 9:16 de vídeos longos do YouTube para o TikTok, só de fontes com permissão — busca, transcrição na GPU, escolha dos momentos com nota, enquadramento automático, legenda palavra por palavra, capa e descrição com crédito |
 
 
 <br>
@@ -49,7 +67,7 @@
 
 ## 🤖 Agentes do TikTok
 
-Equipe que produz os vídeos do canal Explica Aí, cada agente responsável por uma etapa. A conversa principal faz o papel de **Produtor**: é a única que fala com o usuário, chama cada agente na ordem certa e só segue para a próxima etapa depois da aprovação dele.
+Equipe que produz os vídeos do canal Explica Aí, em `videos/agentes`, cada agente responsável por uma etapa. A conversa principal faz o papel de **Produtor**: é a única que fala com o usuário, chama cada agente na ordem certa e só segue para a próxima etapa depois da aprovação dele.
 
 <br>
 
@@ -75,7 +93,7 @@ Os agentes usam as regras da skill `short-form-video` em vez de copiá-las, ent�
 
 ## ✂️ Agentes de Cortes do YouTube
 
-Equipe que transforma vídeos longos do YouTube em cortes para o TikTok, com 4 aprovações (fonte, momentos, pilotos e final). O Produtor continua sendo a conversa principal, e todo trabalho mecânico (baixar, transcrever, cortar, legendar, renderizar) é script Python rodando no PC, para gastar poucos tokens.
+Equipe que transforma vídeos longos do YouTube em cortes para o TikTok, em `cortes/agentes`, com 4 aprovações (fonte, momentos, pilotos e final). O Produtor continua sendo a conversa principal, e todo trabalho mecânico (baixar, transcrever, cortar, legendar, renderizar) é script Python rodando no PC, para gastar poucos tokens.
 
 <br>
 
@@ -89,7 +107,7 @@ Equipe que transforma vídeos longos do YouTube em cortes para o TikTok, com 4 a
 
 <br>
 
-Os scripts ficam em `ferramentas/youtube-cortes` (`buscar`, `baixar`, `transcrever`, `sinais`, `quadros`, `cortar`, `legendar`, `finalizar`, `capa` e `novo_lote`). Eles usam `yt-dlp`, Whisper na GPU, OpenCV com o detector de rostos YuNet, ffmpeg completo e a fonte Anton.
+Os scripts ficam em `cortes/ferramentas` (`buscar`, `baixar`, `transcrever`, `sinais`, `quadros`, `cortar`, `legendar`, `finalizar`, `capa` e `novo_lote`). Eles usam `yt-dlp`, Whisper na GPU, OpenCV com o detector de rostos YuNet, ffmpeg completo e a fonte Anton.
 
 
 <br>
@@ -113,7 +131,7 @@ O `CLAUDE.md` define o comportamento padrão para todos os projetos. Um `CLAUDE.
 
 ## ⚙️ Como Utilizar
 
-Os arquivos aqui ficam na raiz para facilitar a leitura no GitHub. No Claude Code, as instruções globais vivem em `~/.claude/CLAUDE.md` e cada skill em `~/.claude/skills/<nome>/SKILL.md`.
+No repositório, cada skill fica como `<nome>.md` dentro da pasta do assunto, para facilitar a leitura no GitHub. No Claude Code, as instruções globais vivem em `~/.claude/CLAUDE.md` e cada skill em `~/.claude/skills/<nome>/SKILL.md`.
 
 <br>
 
@@ -131,39 +149,39 @@ $ cp Claude/CLAUDE.md ~/.claude/CLAUDE.md
 
 🔹 Skills
 ```bash
-# Cria a pasta de cada skill e copia o arquivo como SKILL.md
-$ for skill in code-review elite-web-experience java-clean-architecture \
-               project-classifier project-video release-project short-form-video start-project testing youtube-cortes; do
+# Cria a pasta de cada skill e copia o arquivo como SKILL.md, de todas as pastas de assunto
+$ for arquivo in Claude/{desenvolvimento,videos,cortes}/*.md; do
+    skill=$(basename "$arquivo" .md)
     mkdir -p ~/.claude/skills/$skill
-    cp Claude/$skill.md ~/.claude/skills/$skill/SKILL.md
+    cp "$arquivo" ~/.claude/skills/$skill/SKILL.md
   done
 
 # Copia os arquivos-modelo que a project-video e a short-form-video reaproveitam em cada vídeo
-$ cp -r Claude/project-video/modelo ~/.claude/skills/project-video/
-$ cp -r Claude/short-form-video/modelo ~/.claude/skills/short-form-video/
+$ cp -r Claude/videos/project-video/modelo ~/.claude/skills/project-video/
+$ cp -r Claude/videos/short-form-video/modelo ~/.claude/skills/short-form-video/
 
 # Copia o manual da equipe de agentes e o registro de desempenho de cada um
-$ cp Claude/short-form-video/*.md ~/.claude/skills/short-form-video/
+$ cp Claude/videos/short-form-video/*.md ~/.claude/skills/short-form-video/
 
 # Copia o manual da equipe de cortes
-$ cp Claude/youtube-cortes/*.md ~/.claude/skills/youtube-cortes/
+$ cp Claude/cortes/youtube-cortes/*.md ~/.claude/skills/youtube-cortes/
 ```
 
 🔹 Agentes
 ```bash
 # Copia os agentes do TikTok para a pasta de agentes do Claude Code
 $ mkdir -p ~/.claude/agents
-$ cp Claude/agentes/tiktok/*.md ~/.claude/agents/
+$ cp Claude/videos/agentes/*.md ~/.claude/agents/
 
 # Copia os agentes de cortes do YouTube
-$ cp Claude/agentes/youtube/*.md ~/.claude/agents/
+$ cp Claude/cortes/agentes/*.md ~/.claude/agents/
 ```
 
 🔹 Linha de status
 ```bash
 # Copia o script da linha de status para a pasta de scripts do Claude Code
 $ mkdir -p ~/.claude/scripts
-$ cp Claude/linha-de-status/statusline.js ~/.claude/scripts/
+$ cp Claude/claude-code/linha-de-status/statusline.js ~/.claude/scripts/
 ```
 
 ```json
@@ -187,32 +205,34 @@ A linha mostra o modelo e o esforço, a pasta e a branch do git (com arquivos al
 
 ```bash
 .
-├── agentes
-│   ├── tiktok                    9 agentes da equipe de vídeos do TikTok
-│   └── youtube                   5 agentes da equipe de cortes do YouTube
-├── CLAUDE.md                     Instruções globais: quando acionar a elite-web-experience
-├── code-review.md                Revisão de mudanças e caça a regressões
-├── elite-web-experience.md       Web Design, UX/UI, front-end e acessibilidade
-├── ferramentas
-│   └── youtube-cortes            Scripts Python dos cortes: busca, download, transcrição, corte, legenda e capa
-├── java-clean-architecture.md    Backend Java e Spring com Clean Architecture
-├── linha-de-status
-│   └── statusline.js             Linha de status do Claude Code: modelo, projeto, uso, contexto e cache
-├── project-classifier.md         Classificação do projeto e fluxo de release
-├── project-video.md              Vídeo de apresentação em 4K com motion graphics
-├── project-video
-│   └── modelo                    Síntese de áudio, animações, texto revelado e GIF
-├── release-project.md            Commit, push e Pull Request com segurança
-├── short-form-video.md           Vídeo vertical narrado para TikTok, Reels e Shorts
-├── short-form-video
-│   ├── EQUIPE-DE-AGENTES.md      Etapas de aprovação, pastas e roteiro do Produtor
-│   ├── DESEMPENHO-AGENTES.md     Nível de cada agente, falhas e escaladas
-│   └── modelo                    iPhone, chat, legendas, voz, revisão e foto de perfil
-├── start-project.md              Onboarding em um repositório e documentação
-├── testing.md                    Estratégia de testes e validação honesta
-├── youtube-cortes.md             Cortes do YouTube para o TikTok, com permissão e 4 aprovações
-└── youtube-cortes
-    └── EQUIPE-DE-CORTES.md       Equipe, aprovações, pastas e roteiro do Produtor dos cortes
+├── CLAUDE.md                         Instruções globais: quando acionar a elite-web-experience
+├── desenvolvimento
+│   ├── start-project.md              Onboarding em um repositório e documentação
+│   ├── project-classifier.md         Classificação do projeto e fluxo de release
+│   ├── java-clean-architecture.md    Backend Java e Spring com Clean Architecture
+│   ├── elite-web-experience.md       Web Design, UX/UI, front-end e acessibilidade
+│   ├── testing.md                    Estratégia de testes e validação honesta
+│   ├── code-review.md                Revisão de mudanças e caça a regressões
+│   └── release-project.md            Commit, push e Pull Request com segurança
+├── videos
+│   ├── project-video.md              Vídeo de apresentação em 4K com motion graphics
+│   ├── project-video
+│   │   └── modelo                    Síntese de áudio, animações, texto revelado e GIF
+│   ├── short-form-video.md           Vídeo vertical narrado para TikTok, Reels e Shorts
+│   ├── short-form-video
+│   │   ├── EQUIPE-DE-AGENTES.md      Etapas de aprovação, pastas e roteiro do Produtor
+│   │   ├── DESEMPENHO-AGENTES.md     Nível de cada agente, falhas e escaladas
+│   │   └── modelo                    iPhone, chat, legendas, voz, revisão e foto de perfil
+│   └── agentes                       9 agentes da equipe de vídeos do TikTok
+├── cortes
+│   ├── youtube-cortes.md             Cortes do YouTube para o TikTok, com permissão e 4 aprovações
+│   ├── youtube-cortes
+│   │   └── EQUIPE-DE-CORTES.md       Equipe, aprovações, pastas e roteiro do Produtor dos cortes
+│   ├── agentes                       5 agentes da equipe de cortes do YouTube
+│   └── ferramentas                   Scripts Python dos cortes: busca, download, transcrição, corte, legenda e capa
+└── claude-code
+    └── linha-de-status
+        └── statusline.js             Linha de status do Claude Code: modelo, projeto, uso, contexto e cache
 ```
 
 
