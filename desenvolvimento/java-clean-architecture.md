@@ -1,6 +1,6 @@
 ---
 name: java-clean-architecture
-description: Guide Java and Spring Boot backend work with Clean Architecture boundaries - domain and use cases free of framework coupling, ports and adapters, DTOs at the right layer, correct JPA mapping and fetch strategies, transaction boundaries, validation, and REST semantics. Use for any Java or Kotlin backend task — creating or changing controllers, services, use cases, entities, repositories, mappers, exception handlers, Spring configuration or tests (it defines the mandatory test model for Java projects); designing an endpoint; debugging N+1 queries or LazyInitializationException; or deciding where a piece of business logic belongs. Trigger it even for small backend edits, since a single rule placed in the wrong layer is what erodes an architecture over time.
+description: Guide Java and Spring Boot backend work with Clean Architecture boundaries - domain and use cases free of framework coupling, ports and adapters, DTOs at the right layer, correct JPA mapping and fetch strategies, transaction boundaries, Request/Response DTO naming, field validation left to the frontend, and REST semantics. Use for any Java or Kotlin backend task — creating or changing controllers, services, use cases, entities, repositories, mappers, exception handlers, Spring configuration or tests (it defines the mandatory test model for Java projects); designing an endpoint; debugging N+1 queries or LazyInitializationException; or deciding where a piece of business logic belongs. Trigger it even for small backend edits, since a single rule placed in the wrong layer is what erodes an architecture over time.
 ---
 
 # Java Clean Architecture
@@ -92,6 +92,18 @@ A `service` package holds services. A `controller` package holds controllers and
 
 Mirror the DTO tree's own shape when placing it: a projection that feeds one endpoint's DTOs belongs in a subpackage of that endpoint's DTO package, not in a parallel top-level package of its own.
 
+### Request and response DTOs
+
+Every DTO says in its name which way it travels. What enters the API is `<Nome>RequestDTO` and what leaves it is `<Nome>ResponseDTO`, nested DTOs of a response included. The old shapes (`ContaDTO`, `SalvarContaDTO`, `FiltroLancamentoDTO`) are what this rule replaces.
+
+- The creation body takes the resource's name, without the verb: `ContaRequestDTO`, not `SalvarContaRequestDTO`. The same DTO serves `POST` and `PUT` when the fields are the same.
+- An update body with its own fields takes `Atualizar`: `AtualizarMetaRequestDTO`.
+- The filter of a listing takes `Filtro`: `FiltroLancamentoRequestDTO`. The input of a computed query takes the resource's name: `SimulacaoRequestDTO`, `DashboardRequestDTO`.
+- One DTO never serves both directions. When input and output have the same fields, create one of each.
+- Projections and the internal records a service passes around do not enter or leave the API, so they do not take the `DTO` suffix.
+
+When a frontend of the same user mirrors these types, rename them there in the same piece of work.
+
 ## Transactions
 
 Transaction boundaries belong at the use case, not the controller and not the repository. That is the layer that knows what constitutes one complete unit of work.
@@ -132,13 +144,40 @@ Keep mapping mechanical. The moment a mapper starts computing a value or decidin
 
 ## APIs
 
-- **Validate at the boundary.** Structural validation (required, format, range) belongs on the request DTO with Bean Validation. Business validation (does this customer have credit, is this transition allowed) belongs in the domain, because it depends on state the DTO cannot see.
+- **The API does not validate fields or filters; the frontend does.** The user decided this explicitly. The frontend guarantees that what it sends is filled in and in the shape the API expects, and the API holds only business rules. See `Validation belongs to the frontend` below.
 - **Never expose persistence entities directly** when the architecture expects DTOs. Doing so leaks the schema into the contract and makes every column rename a breaking change.
 - **Use honest HTTP semantics:** 200 for a successful read, 201 with `Location` for a creation, 204 for a successful no-content operation, 400 for malformed input, 401 versus 403 correctly, 404 for a missing resource, 409 for a conflict, 422 for semantically invalid input, 500 only for genuine faults.
 - **Keep error responses consistent.** One shape, produced by a `@RestControllerAdvice`, carrying enough for the caller to act — and never a stack trace.
 - Do not leak SQL or internal identifiers in error text.
 
+### Validation belongs to the frontend
+
+Do not write Bean Validation (`@Valid`, `@NotNull`, `@NotBlank`, `@Size`, `@Positive`, `@Pattern`), do not add `spring-boot-starter-validation`, and do not check in a service whether a field came null, blank, too long, out of range, or whether a period is inverted. By the time a request reaches the service, the frontend has already guaranteed it.
+
+What stays in the API is the rule that depends on what is stored or on how the data relate to each other: a withdrawal larger than the balance, a duplicated account, a category of the wrong type, a future entry marked as paid, a transfer to the account it came from, a record that does not exist. If the rule could be checked by looking at one field alone, it belongs to the frontend.
+
+Three things make this safe, and they are not optional:
+
+- **The database is the safety net.** Every column keeps its `NOT NULL`, `CHECK`, length and foreign key, and `DataIntegrityViolationException` answers 409 without leaking SQL. A new column arrives with its constraint.
+- **The rule moves, it does not disappear.** Before removing a validation from the API, or when adding a field, confirm that the frontend enforces it, and write it there in the same piece of work when it does not. List what neither the frontend nor the database covers and tell the user.
+- **Security is not field validation.** Authentication, authorization, ownership of the record and any check that protects one user from another stay in the API, because a request can be made without the frontend.
+
+Parsing is not validation either: a malformed JSON body, an invalid date or an unknown enum value keeps answering 400 through the exception handler.
+
+In a project that already validates with Bean Validation, do not strip it as a side effect of an unrelated task; mention the divergence and offer the change. An API consumed by third parties is the exception to the whole section: there the client is not under the user's control, so ask before leaving the validation out.
+
 ### Controllers and routes
+
+A controller method never receives a list of loose parameters. Two or more query parameters become one `RequestDTO`, and the service receives that same DTO:
+
+```java
+    @Override
+    public ResponseEntity<SimulacaoResponseDTO> buscarSimulacaoCompra(SimulacaoRequestDTO simulacaoRequestDTO) {
+        return ResponseEntity.ok(simulacaoCompraService.simular(simulacaoRequestDTO));
+    }
+```
+
+Path variables and a single query parameter (`mes`, `tipo`) stay loose. In the `*Docs` interface the DTO is annotated with springdoc's `@ParameterObject`, so Swagger keeps showing one field per parameter; `@Parameter` and `@DateTimeFormat` go on the record components, and a default value goes in the record's compact constructor. A default in an enum or number needs `@Parameter(schema = @Schema(implementation = Integer.class, defaultValue = "0"))`, or Swagger shows the field as a string. A value in the wrong format arrives as `MethodArgumentNotValidException` with `FieldError.isBindingFailure()`, even without Bean Validation, and the handler answers it exactly like `MethodArgumentTypeMismatchException`.
 
 Name controller methods — and the methods of the `*Docs` interface they implement — after what they do in the domain, in the project's language, never after the HTTP verb. `getCartoes`, `postCartao`, `putCartao` and `deleteCartao` are exactly the names this rule replaces:
 
@@ -160,14 +199,13 @@ exceptions/
     <Regra>Exception.java          one plain RuntimeException per business failure
     dto/
         ErrorResponseDTO.java
-        MethodArgumentNotValidResponseDTO.java
     handler/
         GlobalExceptionHandler.java
 ```
 
 Each exception is a bare `RuntimeException` subclass named after the business failure in the project's own language (`ConsultaNaoEncontradaException`, `HorarioConsultaIndisponivelException`), carrying only a message constructor. No status codes, no error codes, no fields — the handler decides the HTTP mapping, and one exception type per failure is what lets it.
 
-`ErrorResponseDTO` is the single response shape, close to RFC 7807: `status`, `title`, `instance`, `type` (a `URI`), `detail`, `errors`, `timestamp`. It carries two convenience constructors that take `type` as a `String`, call `URI.create` and stamp `LocalDateTime.now()` — one with `errors`, one without — so no handler builds a URI or a timestamp by hand. Annotate it `@JsonInclude(NON_NULL)` so absent fields do not appear, and `@Schema` every component.
+`ErrorResponseDTO` is the single response shape, close to RFC 7807: `status`, `title`, `instance`, `type` (a `URI`), `detail`, `timestamp`. It carries a convenience constructor that takes `type` as a `String`, calls `URI.create` and stamps `LocalDateTime.now()`, so no handler builds a URI or a timestamp by hand. Annotate every component with `@Schema`.
 
 `GlobalExceptionHandler` is a `@RestControllerAdvice` with one `@ExceptionHandler` method per exception type, each following the same shape:
 
@@ -186,9 +224,9 @@ Each exception is a bare `RuntimeException` subclass named after the business fa
     }
 ```
 
-The details that make it that shape: the method is named `handle<ExceptionName>`; the second parameter is always `HttpServletRequest pHttpServletRequest`; a blank line follows the signature; the result is built into a local `var response`; `instance` is always `pHttpServletRequest.getRequestURI()`; `type` is always `/<AppName>/problems/<kebab-slug>`; `title` is a short phrase in the project's language ending in `!`; `detail` is `ex.getMessage()`, or a fixed sentence with `ex.getMessage()` passed as `errors` when the exception's own message is too technical to show. A 400 returns `ResponseEntity.badRequest()`, everything else `ResponseEntity.status(HttpStatus.X)`.
+The details that make it that shape: the method is named `handle<ExceptionName>`; the second parameter is always `HttpServletRequest pHttpServletRequest`; a blank line follows the signature; the result is built into a local `var response`; `instance` is always `pHttpServletRequest.getRequestURI()`; `type` is always `/<AppName>/problems/<kebab-slug>`; `title` is a short phrase in the project's language ending in `!`; `detail` is `ex.getMessage()`, or a fixed sentence when the exception's own message is too technical to show, with the exception going only to the log. A 400 returns `ResponseEntity.badRequest()`, everything else `ResponseEntity.status(HttpStatus.X)`.
 
-Always cover, beyond the project's own exceptions: `MethodArgumentNotValidException` (mapping field errors to a list of `MethodArgumentNotValidResponseDTO`), `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException`, `IllegalArgumentException`, `EntityNotFoundException`, `NoResourceFoundException`, `DataIntegrityViolationException`, and a final `Exception` fallback returning 500. Order the methods by status: the 400s, then the 404s, then the 409s, then the 500.
+Always cover, beyond the project's own exceptions: `MethodArgumentNotValidException` (a query parameter in the wrong format, answered like the type mismatch), `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException`, `IllegalArgumentException`, `EntityNotFoundException`, `NoResourceFoundException`, `DataIntegrityViolationException`, and a final `Exception` fallback returning 500. Order the methods by status: the 400s, then the 404s, then the 409s, then the 500.
 
 When the project has Spring Security, the same class also implements `AuthenticationEntryPoint` and `AccessDeniedHandler`, writing the identical `ErrorResponseDTO` to the response with an `ObjectMapper` for 401 and 403 — so an unauthenticated call and a failed business rule look the same to the caller.
 
@@ -210,7 +248,6 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    implementation("org.springframework.boot:spring-boot-starter-validation")
 
     // MapStruct
     implementation("org.mapstruct:mapstruct:1.6.3")
@@ -286,7 +323,7 @@ The rule is about literals — messages, other strings, numbers, characters. A v
     private static final Sort MAIS_RECENTES_PRIMEIRO = Sort.by(Sort.Order.desc("data"), Sort.Order.desc("dataCriacao"));
 ```
 
-**End every error message with `!`.** That covers the text passed to business exceptions, the Bean Validation messages on request DTOs, validator templates, and the fixed `title` and `detail` strings of the exception handler. When an external contract writes a message ending in a period (`Conta não encontrada.`), keep its wording and swap only the final period for `!`; periods between sentences stay as they are.
+**End every error message with `!`.** That covers the text passed to business exceptions, and the fixed `title` and `detail` strings of the exception handler. When an external contract writes a message ending in a period (`Conta não encontrada.`), keep its wording and swap only the final period for `!`; periods between sentences stay as they are.
 
 ## Testing
 
@@ -387,7 +424,7 @@ public abstract class AbstractControllerTest extends AbstractTest {
 
 `TestDataBaseConfig` is a `@TestConfiguration` exposing a `DataSource` bean built with `DataSourceBuilder` for `org.postgresql.Driver`. It reads `DATABASE_IP`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER` and `DATABASE_PASSWORD` through `@Value("${VAR:default}")` fields, with defaults pointing at the local database of the project's `docker-compose`, and assembles the URL as `jdbc:postgresql://%s:%s/%s`.
 
-On Spring Boot 4 the test dependencies are `spring-boot-starter-test` plus the per-module test starters the project uses (`spring-boot-starter-webmvc-test`, `spring-boot-starter-data-jpa-test`, `spring-boot-starter-flyway-test`, `spring-boot-starter-validation-test`) and `junit-platform-launcher` as `testRuntimeOnly`. `@AutoConfigureMockMvc` comes from `org.springframework.boot.webmvc.test.autoconfigure`.
+On Spring Boot 4 the test dependencies are `spring-boot-starter-test` plus the per-module test starters the project uses (`spring-boot-starter-webmvc-test`, `spring-boot-starter-data-jpa-test`, `spring-boot-starter-flyway-test`) and `junit-platform-launcher` as `testRuntimeOnly`. `@AutoConfigureMockMvc` comes from `org.springframework.boot.webmvc.test.autoconfigure`.
 
 ### What the model does not use
 
@@ -502,7 +539,7 @@ One test per public service method. The test builds the input DTO inline, one co
 ```java
     @Test
     void salvarTest() {
-        var salvarContaDTO = new SalvarContaDTO(
+        var contaRequestDTO = new ContaRequestDTO(
                 "Conta investimento",
                 "Banco Horizonte",
                 TipoConta.CORRENTE,
@@ -510,7 +547,7 @@ One test per public service method. The test builds the input DTO inline, one co
                 Situacao.ATIVO,
                 true);
 
-        var conta = Assertions.assertDoesNotThrow(() -> contaService.salvar(salvarContaDTO));
+        var conta = Assertions.assertDoesNotThrow(() -> contaService.salvar(contaRequestDTO));
         Assertions.assertNotNull(conta);
     }
 ```
@@ -548,7 +585,9 @@ Run `./gradlew test` with the project's PostgreSQL running (usually its `docker-
 - [ ] Relationships have deliberate fetch strategies; no accidental N+1
 - [ ] Collection endpoints are paginated
 - [ ] No entity is exposed directly in an API response
-- [ ] Input is validated at the correct boundary
+- [ ] No Bean Validation and no null, format, length or range check in the API; each of those rules exists in the frontend, and the database constraint backs it
+- [ ] Every DTO that enters is `<Nome>RequestDTO`, every one that leaves is `<Nome>ResponseDTO`, and none serves both directions
+- [ ] No controller method receives two or more loose query parameters
 - [ ] Status codes and error shape match the project's convention
 - [ ] Controller and `*Docs` methods are named after the action (`salvarX`, `atualizarX`, `deletarX`, `listarX`, `buscarX`), not the HTTP verb, and routes are in the project's language
 - [ ] The existing mapping approach was used

@@ -38,7 +38,7 @@ O conteúdo é separado por assunto, e cada pasta reúne a skill com tudo o que 
 |---|---|
 | 🗂️ `start-project` | Abrir um repositório desconhecido, auditá-lo e criar ou atualizar o `CLAUDE.md` e o `README.md` a partir de fatos verificados |
 | 🔍 `project-classifier` | Classificar o tipo do projeto com base em evidências reais e derivar o fluxo de publicação e as skills que se aplicam |
-| ☕ `java-clean-architecture` | Backend Java / Kotlin / Spring Boot — fronteiras de Clean Architecture, portas e adaptadores, JPA, transações e semântica REST |
+| ☕ `java-clean-architecture` | Backend Java / Kotlin / Spring Boot — fronteiras de Clean Architecture, portas e adaptadores, JPA, transações, DTOs de Request e Response e semântica REST |
 | 🎨 `elite-web-experience` | Qualquer trabalho de interface web — layout, componentes, CSS, tipografia, acessibilidade, responsividade e animações, inclusive as páginas de erro 404, 403 e de falha geral |
 | ✅ `testing` | Definir e executar a estratégia de testes proporcional ao risco da mudança, antes de declarar qualquer trabalho concluído |
 | 🕵️ `code-review` | Revisar um diff em busca de regressões, falhas de segurança, perda de dados e regras de negócio quebradas |
@@ -120,6 +120,8 @@ O `CLAUDE.md` define o comportamento padrão para todos os projetos. Um `CLAUDE.
 <br>
 
 * 🎨 **Interface web sempre passa pela `elite-web-experience`**: a skill é invocada antes de criar ou alterar qualquer interface, de uma página inteira a trocar a cor de um botão.
+
+* ✅ **O front valida, a API aplica a regra de negócio**: campo obrigatório, formato e limite são garantidos no front-end antes do envio, e o banco é a rede de segurança. A regra está nas duas skills, `elite-web-experience` e `java-clean-architecture`.
 
 * 🔎 **O que decide é o resultado, não a descrição do pedido**: corrigir um bug de layout, ajustar um gráfico ou arrumar um alinhamento também contam, porque mudam o que a pessoa vê na tela.
 

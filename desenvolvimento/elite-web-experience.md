@@ -332,6 +332,24 @@ Momento da validação importa tanto quanto a mensagem: valide no `blur`, não a
 
 Erro fica junto do campo, associado por `aria-describedby`, e o foco vai para o primeiro campo com problema no envio. Resumo de erros no topo só faz sentido em formulários longos, e nunca substitui a mensagem no campo.
 
+### O front é quem valida o que vai para a API
+
+Decisão do usuário: **toda validação de campo e de filtro é do front-end, e a API só aplica regra de negócio.** A API não confere nulo, formato, tamanho, faixa nem período invertido; ela confia que o dado chega preenchido e no formato do contrato. Uma regra esquecida aqui não é barrada lá: vira "Conflito de Dados!" do banco, erro 500 ou dado torto gravado.
+
+Antes de ligar um formulário ou um filtro a um endpoint:
+
+1. **Leia o contrato da API**: o `<Nome>RequestDTO`, as colunas (`NOT NULL`, `CHECK`, tamanho) e a documentação do endpoint. Liste o que é obrigatório, o formato e os limites de cada campo.
+2. **Cubra cada item da lista no front**: obrigatório (texto só com espaços conta como vazio), tamanho mínimo e máximo, sinal e casas decimais do valor, data que não pode ser futura e ano máximo, opção fora da lista, e campo que só é obrigatório conforme outro (a conta no cartão de débito).
+3. **Nada sai com erro**: o envio para antes da requisição, mostra a mensagem em cada campo e leva o foco ao primeiro.
+4. **Filtro se garante por construção**: opções fixas no seletor, início que nunca passa do fim (`min` e `max` no seletor de data) e campo inválido fora do pedido, sem mandar valor que a API não espera.
+5. **As regras ficam em funções puras, num lugar só**, reaproveitadas pelos formulários e com teste unitário: agora elas são a única barreira. Campo novo leva a regra e o teste no mesmo trabalho.
+
+Os tipos seguem o nome dos DTOs da API: `<Nome>RequestDTO` para o que é enviado, inclusive filtros, e `<Nome>ResponseDTO` para o que volta, sem um tipo que sirva aos dois lados. Campo obrigatório no contrato é obrigatório no tipo, sem `?`, para o compilador acusar o envio incompleto.
+
+A mensagem da API continua aparecendo quando a recusa é de regra de negócio (saldo insuficiente, registro duplicado). Autenticação, permissão e o que protege uma pessoa da outra são sempre da API; no front, esconder um botão é só conveniência.
+
+Na verificação (§6), envie cada formulário vazio e com valores no limite, e confira na aba Network que nenhuma requisição saiu.
+
 ---
 
 ## 12. Acessibilidade e performance
@@ -370,7 +388,7 @@ As exceções são duas. Os arquivos `.env` e `.env.example` mantêm seus coment
 
 ## 15. Páginas de erro: 404, 403 e falha geral
 
-Como acertar de primeira as páginas de erro de tela inteira. Esta seção saiu de quatro projetos do usuário (PrismaWeb, OrbitWeb, AegisWeb e OryntWeb) e das correções que o usuário fez em 23 de outubro de 2026, enquanto as do OryntWeb eram construídas. Siga-a sempre que o pedido for uma página 404, uma página 403 ("sem acesso", "sem permissão") ou a tela de erro geral (error boundary, "a aplicação quebrou").
+Como acertar de primeira as páginas de erro de tela inteira. Esta seção saiu de quatro projetos do usuário (PrismaWeb, OrbitWeb, AegisWeb e QuorumWeb, que se chamava OryntWeb) e das correções que o usuário fez em 23 de outubro de 2026, enquanto as do QuorumWeb eram construídas. Siga-a sempre que o pedido for uma página 404, uma página 403 ("sem acesso", "sem permissão") ou a tela de erro geral (error boundary, "a aplicação quebrou").
 
 ### O que o usuário já recusou
 
@@ -389,9 +407,9 @@ A ideia aprovada foi a escolhida entre quatro propostas com prévia em ASCII. A 
 ### Antes de escrever código
 
 1. **Leia as páginas de erro que já existem** nos projetos irmãos. São o padrão que o usuário espera:
-   - `D:\Projetos\OryntWeb\src\componentes\comum\MolduraDeErro.tsx` e `.module.css` (moldura e fundo animado), `TerminalPsql.tsx`, `TelaDeErroHttp.tsx`, `TelaDeFalha.tsx`, `LimiteDeErro.tsx`, `src\paginas\PaginaNaoEncontrada.tsx`, `src\componentes\layout\SemAcessoNaTela.tsx`, `src\regras\sugestaoDeTela.ts`, `src\regras\falhaDeTela.ts`. É a versão mais completa, com as três páginas.
+   - `D:\Projetos\QuorumWeb\src\components\erro\MolduraDeErro.tsx` e `.module.css` (moldura e fundo animado), `TerminalPsql.tsx`, `TelaDeErroHttp.tsx`, `TelaDeFalha.tsx`, `LimiteDeErro.tsx`, `SemAcessoNaTela.tsx`, `src\pages\erro\PaginaNaoEncontrada.tsx`, `src\utils\sugestaoDeTela.ts`, `src\utils\falhaDeTela.ts`. É a versão mais completa, com as três páginas.
    - `D:\Projetos\OrbitWeb\src\paginas\PaginaNaoEncontrada.tsx` (órbita que perde o sinal), `D:\Projetos\PrismaWeb\src\pages\PaginaNaoEncontrada.tsx` (série financeira interrompida), `D:\Projetos\AegisWeb\src\paginas\PaginaNaoEncontrada.tsx` (combinação de senha sem correspondência).
-   - As notas de cada um: `PrismaWeb\CLAUDE.md` (seção "Pagina 404"), `AegisWeb\CLAUDE.md`, `OryntWeb\docs\notas\interface.md` e `OryntWeb\REQUISITOS.md` ("Páginas de erro").
+   - As notas de cada um: `PrismaWeb\CLAUDE.md` (seção "Pagina 404"), `AegisWeb\CLAUDE.md`, `QuorumWeb\docs\notas\interface.md` e `QuorumWeb\REQUISITOS.md` ("Páginas de erro").
 2. **Escolha a cena no vocabulário do produto.** O erro é contado com um elemento que o produto já usa: em finanças, uma série que se interrompe; em produtividade, uma órbita que perde o sinal; em senhas, uma combinação que não abre nada; em banco de dados, uma consulta que volta vazia.
 3. **Proponha antes de construir a cena da 404.** Use `AskUserQuestion` com 3 ou 4 ideias, cada uma com uma prévia em ASCII da cena. Pule esta etapa só se o usuário já tiver dito qual ideia quer, ou se o projeto já tiver uma 404 nesse formato. Recomende a ideia que:
    - **ajuda a pessoa a chegar aonde queria**, por exemplo sugerindo a tela mais parecida com o endereço digitado;
@@ -525,6 +543,7 @@ Antes de dar qualquer alteração de interface por concluída:
 - [ ] A hierarquia visual está clara e nada compete indevidamente por atenção.
 - [ ] A alteração não criou inconsistência com o restante do produto.
 - [ ] Os estados necessários existem.
+- [ ] Todo campo e filtro enviado à API é validado no front conforme o contrato dela, com regra testada, e o formulário inválido não dispara requisição (§11).
 - [ ] Responsividade, acessibilidade e performance foram consideradas.
 - [ ] O português está correto e natural.
 - [ ] O comportamento é previsível.
