@@ -19,7 +19,7 @@ O conteúdo é separado por assunto, e cada pasta reúne a skill com tudo o que 
 | Pasta | O que tem |
 |---|---|
 | 🧠 `CLAUDE.md` | Instruções globais, válidas para todos os projetos |
-| 💻 `desenvolvimento/` | 7 skills de programação: onboarding, classificação, backend Java, interface web, testes, revisão e publicação |
+| 💻 `desenvolvimento/` | 8 skills de programação: onboarding, classificação, backend Java, interface web, refatoração, testes, revisão e publicação |
 | 🎬 `videos/` | 2 skills de vídeo animado (apresentação de projeto e vídeos do Explica Aí) e os 9 agentes da equipe do TikTok |
 | ✂️ `cortes/` | A skill de cortes do YouTube para o TikTok, os 5 agentes da equipe e os scripts Python que fazem o trabalho pesado |
 | ⚙️ `claude-code/` | Configuração do próprio Claude Code: a linha de status com modelo, projeto, uso da sessão e da semana, contexto e cache |
@@ -40,6 +40,7 @@ O conteúdo é separado por assunto, e cada pasta reúne a skill com tudo o que 
 | 🔍 `project-classifier` | Classificar o tipo do projeto com base em evidências reais e derivar o fluxo de publicação e as skills que se aplicam |
 | ☕ `java-clean-architecture` | Backend Java / Kotlin / Spring Boot — fronteiras de Clean Architecture, portas e adaptadores, JPA, transações, DTOs de Request e Response e semântica REST |
 | 🎨 `elite-web-experience` | Qualquer trabalho de interface web — layout, componentes, CSS, tipografia, acessibilidade, responsividade e animações, inclusive as páginas de erro 404, 403 e de falha geral |
+| 🧹 `refactor-project` | Limpar e organizar um projeto inteiro sem mudar o comportamento — código sem uso, duplicação, visibilidade, métodos e classes grandes (SOLID) e pastas no padrão do PrismaAPI e do PrismaWeb |
 | ✅ `testing` | Definir e executar a estratégia de testes proporcional ao risco da mudança, antes de declarar qualquer trabalho concluído |
 | 🕵️ `code-review` | Revisar um diff em busca de regressões, falhas de segurança, perda de dados e regras de negócio quebradas |
 | 🚀 `release-project` | Preparar e publicar as mudanças — inspeção do diff, numeração sequencial do commit e escolha entre push direto ou Pull Request |
@@ -158,6 +159,9 @@ $ for arquivo in Claude/{desenvolvimento,videos,cortes}/*.md; do
     cp "$arquivo" ~/.claude/skills/$skill/SKILL.md
   done
 
+# Copia as referências de Java e Web e os scripts de varredura e comparação da refactor-project
+$ cp -r Claude/desenvolvimento/refactor-project/* ~/.claude/skills/refactor-project/
+
 # Copia os arquivos-modelo que a project-video e a short-form-video reaproveitam em cada vídeo
 $ cp -r Claude/videos/project-video/modelo ~/.claude/skills/project-video/
 $ cp -r Claude/videos/short-form-video/modelo ~/.claude/skills/short-form-video/
@@ -213,6 +217,10 @@ A linha mostra o modelo e o esforço, a pasta e a branch do git (com arquivos al
 │   ├── project-classifier.md         Classificação do projeto e fluxo de release
 │   ├── java-clean-architecture.md    Backend Java e Spring com Clean Architecture
 │   ├── elite-web-experience.md       Web Design, UX/UI, front-end e acessibilidade
+│   ├── refactor-project.md           Limpeza, SOLID e pastas do projeto, sem mudar o comportamento
+│   ├── refactor-project
+│   │   ├── references                Estrutura de pastas e cuidados de Java e de React
+│   │   └── scripts                   Varredura do projeto e comparação das respostas da API
 │   ├── testing.md                    Estratégia de testes e validação honesta
 │   ├── code-review.md                Revisão de mudanças e caça a regressões
 │   └── release-project.md            Commit, push e Pull Request com segurança
