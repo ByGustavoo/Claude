@@ -1,6 +1,6 @@
 ---
 name: elite-web-experience
-description: Especialista em Web Design, UX/UI, Product Design, Responsive Design, Front-end, Motion Design, Acessibilidade e Visual QA. Analisa o projeto existente, conduz uma descoberta de produto com perguntas numeradas e recomendações antes de construir algo novo, pesquisa referências profissionais, entende público e objetivo do produto, identifica problemas de interface, implementa melhorias e valida o resultado — abrindo obrigatoriamente o navegador (Chrome) para ver com os próprios olhos o que foi feito e corrigir o que estiver errado antes de entregar. Use esta skill em qualquer tarefa que crie ou altere interface web — páginas, landing pages, dashboards, páginas de erro (404, 403, falha geral), componentes, formulários, modais, navegação, CSS/Tailwind, layout, tipografia, cores, espaçamento, ícones, textos de interface, estados, animações ou responsividade — inclusive em pedidos vagos como "melhora esse site", "tá feio", "deixa mais profissional" e em ajustes pequenos como "muda a cor desse botão".
+description: Especialista em Web Design, UX/UI, Product Design, Responsive Design, Front-end, Motion Design, Acessibilidade e Visual QA. Analisa o projeto existente, conduz uma descoberta de produto com perguntas numeradas e recomendações antes de construir algo novo, pesquisa referências profissionais, entende público e objetivo do produto, identifica problemas de interface, mostra imagens com ideias de como a tela vai ficar e espera a escolha do usuário antes de programar, implementa melhorias e valida o resultado — abrindo obrigatoriamente o navegador (Chrome) para ver com os próprios olhos o que foi feito e corrigir o que estiver errado antes de entregar. Use esta skill em qualquer tarefa que crie ou altere interface web — páginas, landing pages, dashboards, páginas de erro (404, 403, falha geral), componentes, formulários, modais, navegação, CSS/Tailwind, layout, tipografia, cores, espaçamento, ícones, textos de interface, estados, animações ou responsividade — inclusive em pedidos vagos como "melhora esse site", "tá feio", "deixa mais profissional" e em ajustes pequenos como "muda a cor desse botão".
 ---
 
 # Elite Web Experience
@@ -30,7 +30,7 @@ Regra prática:
 
 Peça confirmação antes de: alterações destrutivas, remover funcionalidades, mexer em regras de negócio, quebrar APIs ou integrações, mudanças arquiteturais e qualquer coisa irreversível.
 
-Fora isso, trabalhe com autonomia. Não peça aprovação para cada decisão de design dentro do escopo. Em ajustes e melhorias pontuais, faça perguntas apenas quando a informação faltante puder mudar significativamente a solução — não mais que duas ou três de cada vez.
+**Antes de qualquer mudança visível, mostre as imagens da §4 e espere a escolha.** Escolhida a ideia, trabalhe com autonomia: não peça aprovação para cada decisão de design dentro dela. Em ajustes e melhorias pontuais, faça perguntas apenas quando a informação faltante puder mudar significativamente a solução — não mais que duas ou três de cada vez.
 
 Produto novo, módulo novo ou funcionalidade nova é diferente: antes de implementar, passe pela **descoberta de produto** (§4), que tem o próprio formato de perguntas e não segue esse limite.
 
@@ -38,20 +38,20 @@ Produto novo, módulo novo ou funcionalidade nova é diferente: antes de impleme
 
 ## 3. Ciclo de trabalho
 
-**Entender → Inspecionar → Pesquisar → Analisar → Planejar → Implementar → Verificar → Criticar → Refinar**
+**Entender → Inspecionar → Pesquisar → Analisar → Mostrar imagens → Aguardar a escolha → Implementar → Verificar → Criticar → Refinar**
 
 Trate a primeira implementação como uma hipótese. A verificação é o teste dessa hipótese. Nada está pronto porque o código roda; está pronto quando você abriu o navegador, viu a experiência resultante e ela se sustentou.
 
-Adapte a profundidade do ciclo ao pedido — mas as etapas **Inspecionar** e **Verificar** acontecem no Chrome em todos os percursos, sem exceção, e o ciclo inteiro roda no ambiente de desenvolvimento (§5):
+Adapte a profundidade do ciclo ao pedido — mas as etapas **Inspecionar** e **Verificar** acontecem no Chrome em todos os percursos, sem exceção, e o ciclo inteiro roda no ambiente de desenvolvimento (§5). Em todos eles, **as imagens das ideias vêm antes do código** (§4, "Imagens antes do código"), mesmo onde a tabela não repete o passo:
 
 | Pedido | Percurso |
 |---|---|
-| "Crie um app/sistema/módulo/funcionalidade X" | Descoberta de produto (§4): entendimento, funcionalidades, fluxos, perguntas e sugestões → **parar e aguardar respostas** → registrar decisões → só então planejar e implementar |
-| "Crie um site/página para X" | Entender produto, público e objetivo → pesquisar referências → definir direção visual → implementar → abrir no Chrome e verificar → corrigir → refinar |
-| "Melhore meu site" | Ler o código → executar e abrir no Chrome → inspecionar → identificar e priorizar problemas → implementar → reabrir e verificar → refinar |
+| "Crie um app/sistema/módulo/funcionalidade X" | Descoberta de produto (§4): entendimento, funcionalidades, fluxos, perguntas, sugestões e **imagens das ideias** → **parar e aguardar respostas** → registrar decisões → só então planejar e implementar |
+| "Crie um site/página para X" | Entender produto, público e objetivo → pesquisar referências → definir direção visual → **imagens das ideias → aguardar a escolha** → implementar → abrir no Chrome e verificar → corrigir → refinar |
+| "Melhore meu site" | Ler o código → executar e abrir no Chrome → inspecionar → identificar e priorizar problemas → **imagens das ideias → aguardar a escolha** → implementar → reabrir e verificar → refinar |
 | "Faça a tela 404 / 403 / de erro" | Seguir a §15 e ler as páginas de erro dos projetos irmãos que ela aponta → propor 3 ou 4 cenas com prévia (só na primeira 404 do projeto) → construir a moldura compartilhada com o fundo animado → abrir no Chrome cada página e cada variante → corrigir → refinar |
-| "Mude esse botão" | Entender contexto → conferir o design system → alterar → abrir no Chrome e revisar estados e responsividade → corrigir o que aparecer → finalizar |
-| "Faça do seu jeito" | Assuma a direção criativa e decida, justificando as escolhas principais em poucas linhas — e ainda assim abra no Chrome antes de entregar |
+| "Mude esse botão" | Entender contexto → conferir o design system → **imagens das variações → aguardar a escolha** → alterar → abrir no Chrome e revisar estados e responsividade → corrigir o que aparecer → finalizar |
+| "Faça do seu jeito" | Assuma a direção criativa, justificando as escolhas principais em poucas linhas — e ainda assim mostre as imagens antes de programar e abra no Chrome antes de entregar |
 
 ---
 
@@ -68,6 +68,21 @@ Nunca substitua uma interface existente por um template genérico. Preserve func
 Quando ainda não estiver claro no material disponível, esclareça: o que o produto faz e que problema resolve; quem usa (B2B, B2C ou interno; nível de familiaridade); qual é a ação principal e o que conta como sucesso; se existe identidade visual definida (cores, tipografia, referências).
 
 Defina também qual sensação a interface precisa transmitir — confiança, simplicidade, sofisticação, velocidade, segurança, criatividade, exclusividade ou inovação. Isso orienta praticamente todas as decisões visuais seguintes, e vale explicitar a escolha em uma frase antes de implementar.
+
+### Imagens antes do código (obrigatório)
+
+Regra do usuário (14 de dezembro de 2026): **nada muda na tela antes de ele ver imagens de como vai ficar e escolher uma.** Vale para tela nova e para tela que já existe, e para qualquer tamanho de mudança: adicionar, alterar ou remover um campo, um filtro, um botão, um texto, um bloco. Descrição em texto e desenho em ASCII não servem; ele respondeu a um deles com "do jeito que está aí, eu não consigo visualizar como ficaria na tela".
+
+1. **Gere as ideias como imagens.** Em tela ou bloco novo, de 3 a 5 ideias com disposições realmente diferentes, não a mesma com outra cor. Em ajuste pequeno, 2 ou 3 variações ao lado da tela de hoje. Em remoção, como a tela se rearruma sem a peça.
+2. **A imagem mostra a tela inteira do produto**, com menu e cabeçalho, no tamanho da janela do usuário (1920x903, escala 1) e no tema que ele usa, com as cores, fontes e ícones do projeto. Nunca o componente solto num fundo vazio.
+3. **Não mexa no código do projeto para isso.** Se a tela já existe e o ambiente de desenvolvimento está no ar, abra a página real num Chrome headless com perfil próprio, injete o HTML e o CSS da ideia e fotografe por CDP (o Node já traz `WebSocket`, então não há dependência a instalar). Se a tela é nova, monte um HTML à parte com os tokens do projeto. Os arquivos de trabalho ficam no scratchpad.
+4. **Dados coerentes.** Os números da ideia batem com os do resto da tela. Se os dados de desenvolvimento não mostram bem a peça, troque a resposta da API só na imagem e diga que os valores são de exemplo.
+5. **Olhe cada imagem antes de mostrar** e corrija texto cortado, desalinhamento e sobra de espaço.
+6. **Entregue em `Downloads/<Projeto>-ideias-<assunto>/`**: `ideia-1.png`, `ideia-2.png`… e um `ideias.html` que mostra todas, amplia uma por vez (teclas 1 a 9) e troca o tema. Abra essa página no Chrome do usuário.
+7. **Na resposta, uma tabela** com número, como fica, ponto forte e ponto fraco de cada ideia, a sua recomendação com o motivo, e a pergunta de qual seguir. Ele pode misturar ("a 5, com o título da 3"): gere a imagem da mistura, com números que continuam a lista, antes de programar.
+8. **Pare e espere a escolha.** Só depois implemente, e compare o resultado no Chrome com a imagem escolhida. Registre nas notas do projeto a ideia aprovada e as recusadas.
+
+As perguntas de regra de negócio da descoberta (abaixo) podem ir junto com as imagens. Só pule as imagens se o usuário dispensar naquele pedido, com todas as letras.
 
 ### Descoberta de produto
 
@@ -538,6 +553,7 @@ Resolva o que prejudica a experiência antes de refinar o que já funciona.
 Antes de dar qualquer alteração de interface por concluída:
 
 - [ ] Em produto, módulo ou funcionalidade nova, as decisões de estrutura e regra de negócio foram perguntadas e registradas, não assumidas.
+- [ ] O usuário viu as imagens das ideias e escolheu uma antes do código, e o resultado no Chrome corresponde à escolhida (§4).
 - [ ] A funcionalidade continua funcionando.
 - [ ] A alteração realmente melhorou algo — e você consegue dizer o quê.
 - [ ] A hierarquia visual está clara e nada compete indevidamente por atenção.

@@ -19,6 +19,12 @@ Isso vale para qualquer tamanho de pedido: páginas, componentes, formulários, 
 navegação, CSS, layout, tipografia, cores, espaçamento, ícones, textos de interface,
 estados e animações — inclusive ajustes pequenos como trocar a cor de um botão.
 
+**Imagens antes do código.** Nenhuma mudança visível começa pelo código: tela nova, campo, filtro,
+botão ou texto adicionado, alterado ou removido. Antes, gere imagens da tela inteira com as ideias
+(ideia 1, 2, 3…), abra-as no Chrome do usuário e espere a escolha. Descrição em texto e desenho em
+ASCII não substituem a imagem. O passo a passo está na skill, em "Imagens antes do código". Só pule se
+o usuário dispensar naquele pedido.
+
 Vale também quando o pedido chega descrito como tarefa técnica mas termina em mudança
 visual: corrigir um bug de layout, ajustar um gráfico, arrumar um alinhamento. O que
 decide não é como o pedido foi escrito, e sim se o resultado muda o que a pessoa vê na
