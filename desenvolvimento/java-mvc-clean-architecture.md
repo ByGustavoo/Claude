@@ -1,6 +1,6 @@
 ---
 name: java-mvc-clean-architecture
-description: The user's standard for Java and Spring Boot backends. By default it builds in layered Spring MVC (config, controller, enums, exceptions, model, repository, service, util) following SOLID, with small methods and the narrowest visibility. Clean Architecture (core and infra, with domain, use cases and gateways) is a second mode, used only when the user explicitly asks for it. Also covers JPA mapping, transaction boundaries, Request/Response DTO naming, field validation left to the frontend, and REST semantics. Use for any Java or Kotlin backend task — starting a project; creating or changing controllers, services, entities, repositories, mappers, exception handlers, Spring configuration or tests (it defines the mandatory test model for Java projects); designing an endpoint; debugging N+1 queries or LazyInitializationException; or deciding where a business rule belongs. Trigger it even for small backend edits, since a single rule in the wrong layer is what erodes an architecture over time.
+description: The user's standard for Java and Spring Boot backends. By default it builds in layered Spring MVC (config, controller, enums, exceptions, model, repository, service, util) following SOLID, with small methods and the narrowest visibility. Clean Architecture (core and infra, with domain, use cases and gateways) is a second mode, used only when the user explicitly asks for it. Also covers JPA mapping, transaction boundaries, Request/Response/DTO naming, field validation left to the frontend, and REST semantics. Use for any Java or Kotlin backend task — starting a project; creating or changing controllers, services, entities, repositories, mappers, exception handlers, Spring configuration or tests (it defines the mandatory test model for Java projects); designing an endpoint; debugging N+1 queries or LazyInitializationException; or deciding where a business rule belongs. Trigger it even for small backend edits, since a single rule in the wrong layer is what erodes an architecture over time.
 ---
 
 # Java MVC and Clean Architecture
@@ -40,10 +40,10 @@ Read the existing code before restructuring anything. A project with an establis
   controller/<recurso>/     <Recurso>Controller + <Recurso>Docs
   enums/                    domain enums
   exceptions/               one exception per business failure
-    dto/                    ErrorResponseDTO
+    dto/                    ErrorResponse
     handler/                GlobalExceptionHandler
   model/
-    dto/<recurso>/          request and response DTOs, projections, internal records
+    dto/<recurso>/          Request, Response and DTO records, and projections
     entity/<recurso>/       JPA entities
     mapper/<recurso>/       MapStruct mappers
   repository/<recurso>/     Spring Data repositories and Specifications
@@ -55,7 +55,7 @@ The resource package is singular, lowercase and without separators (`compraparce
 
 | Folder | Holds | Does not hold |
 |---|---|---|
-| `controller` | The endpoints: receives the DTO, calls the service, answers with the status | Business rules, repositories, calculations, `@Transactional` |
+| `controller` | The endpoints: receives the `Request`, calls the service, answers with the `Response` and the status | Business rules, repositories, calculations, `@Transactional` |
 | `service` | Every business rule and the transaction boundary | HTTP (`ResponseEntity`, `HttpStatus`, cookies), records and DTOs declared inside it |
 | `repository` | Queries | Rules, decisions |
 | `model/entity` | The mapping of the table | Rules, JSON annotations |
@@ -93,14 +93,14 @@ A public service method reads like a summary of the operation; each step is a pr
 
 ```java
     @Transactional
-    public LancamentoResponseDTO salvar(LancamentoRequestDTO lancamentoRequestDTO) {
-        var conta = buscarConta(lancamentoRequestDTO.idConta());
-        validarSaldo(conta, lancamentoRequestDTO);
+    public LancamentoResponse salvar(LancamentoRequest lancamentoRequest) {
+        var conta = buscarConta(lancamentoRequest.idConta());
+        validarSaldo(conta, lancamentoRequest);
 
-        var lancamento = lancamentoRepository.save(montarLancamento(lancamentoRequestDTO, conta));
+        var lancamento = lancamentoRepository.save(montarLancamento(lancamentoRequest, conta));
         atualizarSaldo(conta, lancamento);
 
-        return lancamentoMapper.toDTO(lancamento);
+        return lancamentoMapper.toResponse(lancamento);
     }
 ```
 
@@ -128,23 +128,70 @@ Start at `private` and open only when a real caller requires it.
 
 ## Where types live
 
-Data-carrying types go in the model package, never in a service, controller, or repository package. That covers every record and class whose job is to hold a shape: request and response DTOs, query projections, and the small internal records a service invents to pass a computed value around — a resolved date range, a reconstructed series, an intermediate total.
+Data-carrying types go in the model package, never in a service, controller, or repository package. That covers every record and class whose job is to hold a shape: requests, responses, query projections, and the small internal DTOs a service invents to pass a computed value around — a resolved date range, a reconstructed series, an intermediate total.
 
 A `service` package holds services. A `controller` package holds controllers and their documentation interfaces. A `repository` package holds repositories. When a service needs a helper record, create it under the model/DTO tree beside the DTOs of the same domain and import it, rather than declaring it next to the service that happens to be the first caller — the second caller would otherwise have to reach into a service package for a type.
 
 Mirror the DTO tree's own shape when placing it: a projection that feeds one endpoint's DTOs belongs in a subpackage of that endpoint's DTO package, not in a parallel top-level package of its own.
 
-### Request and response DTOs
+### Request, Response and DTO
 
-Every DTO says in its name which way it travels. What enters the API is `<Nome>RequestDTO` and what leaves it is `<Nome>ResponseDTO`, nested DTOs of a response included. The old shapes (`ContaDTO`, `SalvarContaDTO`, `FiltroLancamentoDTO`) are what this rule replaces.
+The name says where the data is. The user defined three names, and each one has a single place:
 
-- The creation body takes the resource's name, without the verb: `ContaRequestDTO`, not `SalvarContaRequestDTO`. The same DTO serves `POST` and `PUT` when the fields are the same.
-- An update body with its own fields takes `Atualizar`: `AtualizarMetaRequestDTO`.
-- The filter of a listing takes `Filtro`: `FiltroLancamentoRequestDTO`. The input of a computed query takes the resource's name: `SimulacaoRequestDTO`, `DashboardRequestDTO`.
-- One DTO never serves both directions. When input and output have the same fields, create one of each.
-- Projections and the internal records a service passes around do not enter or leave the API, so they do not take the `DTO` suffix.
+| Name | What it is | Where it goes |
+|---|---|---|
+| `<Nome>Request` | What the API receives: the body of a `POST`, `PUT`, `PATCH` or `DELETE`, and the filters of a `GET` | From the controller to the service |
+| `<Nome>DTO` | The data in transit inside the application, between classes | Never enters or leaves the API |
+| `<Nome>Response` | What the API returns, its nested parts included | From the service to the controller and the frontend |
 
-When a frontend of the same user mirrors these types, rename them there in the same piece of work.
+A controller never receives or returns a `DTO`, an entity or loose fields: `PorteiroRequest` comes in and `PorteiroResponse` goes out. The three live together in `model/dto/<recurso>/`, as records.
+
+**The `DTO` in the middle exists only when it is needed.** When the service can work with the `Request` directly, it does. Create `PorteiroDTO` when the data gains something the request does not have (the logged user, a password hash, a calculated value), when the same operation is also called by something other than the controller, or when one service passes a set of values to another. The mapper converts, with one name per direction: `toDTO`, `toEntity`, `toResponse`.
+
+```java
+    @Transactional
+    public PorteiroResponse salvar(PorteiroRequest porteiroRequest) {
+        var porteiroDTO = porteiroMapper.toDTO(porteiroRequest, passwordEncoder.encode(porteiroRequest.senha()));
+        validarUsuarioLivre(porteiroDTO);
+
+        return porteiroMapper.toResponse(porteiroRepository.save(porteiroMapper.toEntity(porteiroDTO)));
+    }
+```
+
+- The creation body takes the resource's name, without the verb: `ContaRequest`, not `SalvarContaRequest`. The same one serves `POST` and `PUT` when the fields are the same.
+- An update or deletion body with its own fields takes the verb: `AtualizarMetaRequest`, `DeletarPorteiroRequest`.
+- The filter of a listing takes `Filtro`: `FiltroLancamentoRequest`. The input of a computed query takes the resource's name: `SimulacaoRequest`, `DashboardRequest`.
+- One record never serves two of the three roles. When the fields are the same, create one of each.
+- Never combine the suffixes: `ContaRequestDTO` and `ContaResponseDTO` are the names this rule replaces.
+- Query projections keep the name of what they bring, without a suffix.
+
+A project that already uses `RequestDTO` and `ResponseDTO` keeps them until the user asks for the change; new files there follow the project. When a frontend of the same user mirrors these types, rename them there in the same piece of work.
+
+### Three or more values become one object
+
+A method does not receive a list of loose fields. The user rejected signatures such as `salvar(String nome, String telefone, String email)` explicitly.
+
+| Loose values | Signature |
+|---|---|
+| One or two | They stay as parameters: `buscar(UUID id)`, `listar(LocalDate dataInicial, LocalDate dataFinal)` |
+| Three or more | One object: `salvar(PorteiroRequest porteiroRequest)` |
+
+- It holds in the controller, the service, the repository and in private methods.
+- Count the loose values: text, number, date, enum, id. A `Request`, a `DTO`, an entity, the logged user or a `Pageable` is already an object, so `atualizar(UUID id, PorteiroRequest porteiroRequest, UsuarioDTO usuarioLogado)` is fine.
+- A JSON body is always a `Request`, even with a single field.
+- In the controller the object is a `Request`. Between services it is the `Request` that arrived or a `DTO`.
+- Do not count constructors, a record's or domain object's factory, `@Bean` methods, or a signature the framework defines: building an object from its fields is their job.
+
+In a repository, a derived query needs one parameter per criterion, so with three or more criteria write the `@Query` and read the object with SpEL, or use a Specification when the filters are optional:
+
+```java
+    @Query("""
+            SELECT l FROM Lancamento l
+            WHERE l.tipo = :#{#filtro.tipo}
+              AND l.data BETWEEN :#{#filtro.dataInicial} AND :#{#filtro.dataFinal}
+            """)
+    Page<Lancamento> buscarPorFiltro(FiltroLancamentoRequest filtro, Pageable pageable);
+```
 
 ## Transactions
 
@@ -210,16 +257,16 @@ In a project that already validates with Bean Validation, do not strip it as a s
 
 ### Controllers and routes
 
-A controller method never receives a list of loose parameters. Two or more query parameters become one `RequestDTO`, and the service receives that same DTO:
+A controller method never receives a list of loose fields. Three or more query parameters become one `Request`, and the service receives that same object:
 
 ```java
     @Override
-    public ResponseEntity<SimulacaoResponseDTO> buscarSimulacaoCompra(SimulacaoRequestDTO simulacaoRequestDTO) {
-        return ResponseEntity.ok(simulacaoCompraService.simular(simulacaoRequestDTO));
+    public ResponseEntity<SimulacaoResponse> buscarSimulacaoCompra(SimulacaoRequest simulacaoRequest) {
+        return ResponseEntity.ok(simulacaoCompraService.simular(simulacaoRequest));
     }
 ```
 
-Path variables and a single query parameter (`mes`, `tipo`) stay loose. In the `*Docs` interface the DTO is annotated with springdoc's `@ParameterObject`, so Swagger keeps showing one field per parameter; `@Parameter` and `@DateTimeFormat` go on the record components, and a default value goes in the record's compact constructor. A default in an enum or number needs `@Parameter(schema = @Schema(implementation = Integer.class, defaultValue = "0"))`, or Swagger shows the field as a string. A value in the wrong format arrives as `MethodArgumentNotValidException` with `FieldError.isBindingFailure()`, even without Bean Validation, and the handler answers it exactly like `MethodArgumentTypeMismatchException`.
+Path variables and one or two query parameters (`mes`, `tipo`) stay loose. In the `*Docs` interface the `Request` of a `GET` is annotated with springdoc's `@ParameterObject`, so Swagger keeps showing one field per parameter; `@Parameter` and `@DateTimeFormat` go on the record components, and a default value goes in the record's compact constructor. A default in an enum or number needs `@Parameter(schema = @Schema(implementation = Integer.class, defaultValue = "0"))`, or Swagger shows the field as a string. A value in the wrong format arrives as `MethodArgumentNotValidException` with `FieldError.isBindingFailure()`, even without Bean Validation, and the handler answers it exactly like `MethodArgumentTypeMismatchException`.
 
 Name controller methods — and the methods of the `*Docs` interface they implement — after what they do in the domain, in the project's language, never after the HTTP verb. `getCartoes`, `postCartao`, `putCartao` and `deleteCartao` are exactly the names this rule replaces:
 
@@ -240,22 +287,22 @@ Errors are handled with one package, laid out the same way in every project:
 exceptions/
     <Regra>Exception.java          one plain RuntimeException per business failure
     dto/
-        ErrorResponseDTO.java
+        ErrorResponse.java
     handler/
         GlobalExceptionHandler.java
 ```
 
 Each exception is a bare `RuntimeException` subclass named after the business failure in the project's own language (`ConsultaNaoEncontradaException`, `HorarioConsultaIndisponivelException`), carrying only a message constructor. No status codes, no error codes, no fields — the handler decides the HTTP mapping, and one exception type per failure is what lets it.
 
-`ErrorResponseDTO` is the single response shape, close to RFC 7807: `status`, `title`, `instance`, `type` (a `URI`), `detail`, `timestamp`. It carries a convenience constructor that takes `type` as a `String`, calls `URI.create` and stamps `LocalDateTime.now()`, so no handler builds a URI or a timestamp by hand. Annotate every component with `@Schema`.
+`ErrorResponse` is the single response shape, close to RFC 7807: `status`, `title`, `instance`, `type` (a `URI`), `detail`, `timestamp`. It carries a convenience constructor that takes `type` as a `String`, calls `URI.create` and stamps `LocalDateTime.now()`, so no handler builds a URI or a timestamp by hand. Annotate every component with `@Schema`.
 
 `GlobalExceptionHandler` is a `@RestControllerAdvice` with one `@ExceptionHandler` method per exception type, each following the same shape:
 
 ```java
     @ExceptionHandler(HorarioConsultaIndisponivelException.class)
-    public ResponseEntity<ErrorResponseDTO> handleHorarioConsultaIndisponivelException(HorarioConsultaIndisponivelException ex, HttpServletRequest pHttpServletRequest) {
+    public ResponseEntity<ErrorResponse> handleHorarioConsultaIndisponivelException(HorarioConsultaIndisponivelException ex, HttpServletRequest pHttpServletRequest) {
 
-        var response = new ErrorResponseDTO(
+        var response = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
                 "Horário de Consulta Indisponível!",
                 pHttpServletRequest.getRequestURI(),
@@ -270,7 +317,7 @@ The details that make it that shape: the method is named `handle<ExceptionName>`
 
 Always cover, beyond the project's own exceptions: `MethodArgumentNotValidException` (a query parameter in the wrong format, answered like the type mismatch), `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException`, `IllegalArgumentException`, `EntityNotFoundException`, `NoResourceFoundException`, `DataIntegrityViolationException`, and a final `Exception` fallback returning 500. Order the methods by status: the 400s, then the 404s, then the 409s, then the 500.
 
-When the project has Spring Security, the same class also implements `AuthenticationEntryPoint` and `AccessDeniedHandler`, writing the identical `ErrorResponseDTO` to the response with an `ObjectMapper` for 401 and 403 — so an unauthenticated call and a failed business rule look the same to the caller.
+When the project has Spring Security, the same class also implements `AuthenticationEntryPoint` and `AccessDeniedHandler`, writing the identical `ErrorResponse` to the response with an `ObjectMapper` for 401 and 403 — so an unauthenticated call and a failed business rule look the same to the caller.
 
 ## Code style
 
@@ -574,12 +621,12 @@ A controller whose endpoints take no body has no request fields and no `setUp`.
 
 ### Service tests
 
-One test per public service method. The test builds the input DTO inline, one constructor argument per line, calls the method inside `Assertions.assertDoesNotThrow` and, when the method returns something, asserts it is not null:
+One test per public service method. The test builds the input inline, one constructor argument per line, calls the method inside `Assertions.assertDoesNotThrow` and, when the method returns something, asserts it is not null:
 
 ```java
     @Test
     void salvarTest() {
-        var contaRequestDTO = new ContaRequestDTO(
+        var contaRequest = new ContaRequest(
                 "Conta investimento",
                 "Banco Horizonte",
                 TipoConta.CORRENTE,
@@ -587,7 +634,7 @@ One test per public service method. The test builds the input DTO inline, one co
                 Situacao.ATIVO,
                 true);
 
-        var conta = Assertions.assertDoesNotThrow(() -> contaService.salvar(contaRequestDTO));
+        var conta = Assertions.assertDoesNotThrow(() -> contaService.salvar(contaRequest));
         Assertions.assertNotNull(conta);
     }
 ```
@@ -630,13 +677,13 @@ Run `./gradlew test` with the project's PostgreSQL running (usually its `docker-
 - [ ] Collection endpoints are paginated
 - [ ] No entity is exposed directly in an API response
 - [ ] No Bean Validation and no null, format, length or range check in the API; each of those rules exists in the frontend, and the database constraint backs it
-- [ ] Every DTO that enters is `<Nome>RequestDTO`, every one that leaves is `<Nome>ResponseDTO`, and none serves both directions
-- [ ] No controller method receives two or more loose query parameters
+- [ ] What enters the API is `<Nome>Request`, what leaves is `<Nome>Response`, and `<Nome>DTO` only travels inside; no record serves two of these roles
+- [ ] No method in a controller, service or repository receives three or more loose values
 - [ ] Status codes and error shape match the project's convention
 - [ ] Controller and `*Docs` methods are named after the action (`salvarX`, `atualizarX`, `deletarX`, `listarX`, `buscarX`), not the HTTP verb, and routes are in the project's language
 - [ ] The existing mapping approach was used
 - [ ] Package structure was not restructured as a side effect
-- [ ] Errors go through the `exceptions` package: one `RuntimeException` per failure, one `ErrorResponseDTO` shape, one `GlobalExceptionHandler` method per type
+- [ ] Errors go through the `exceptions` package: one `RuntimeException` per failure, one `ErrorResponse` shape, one `GlobalExceptionHandler` method per type
 - [ ] No record or DTO was declared in a service, controller, or repository package
 - [ ] Field lists are ordered from the shortest line to the longest
 - [ ] No comments and no Javadoc in any file touched — Java, Gradle, SQL, YAML, XML, `.gitignore` — except the `// Nome` label over each dependency group of `build.gradle.kts`, which is required

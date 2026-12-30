@@ -22,14 +22,14 @@ This is the folder structure of V2-RestauranteAPI, and the user asked for it to 
       listar/                               Listar<Recurso>UseCase, for the collection and for one item
     gateway/<recurso>/                      <Recurso>Gateway, interface
     controller/<recurso>/                   <Recurso>Controller, plain class
-    dto/<recurso>/                          <Recurso>ResponseDTO and internal records
+    dto/<recurso>/                          <Recurso>DTO, what the core returns
     dto/response/                           responses shared by several resources, when there are any
     enums/
     exceptions/                             one exception per business failure
   infra/                                    everything that knows a framework
     controller/
       web/<recurso>/                        <Recurso>WebController + <Recurso>Docs
-      dto/<recurso>/                        <Recurso>RequestDTO
+      dto/<recurso>/                        <Recurso>Request and <Recurso>Response
     adapter/
       database/entity/<recurso>/            <Recurso>Entity
       database/repository/<recurso>/        <Recurso>Repository
@@ -38,7 +38,7 @@ This is the folder structure of V2-RestauranteAPI, and the user asked for it to 
     config/                                 DataBaseConfig, SwaggerConfig, security
       bean/<recurso>/                       <Recurso>Bean
     handler/                                GlobalExceptionHandler
-      dto/                                  ErrorResponseDTO
+      dto/                                  ErrorResponse
 ```
 
 When the user or a course speaks of `domain`, `application` and `infrastructure`, these are the same layers under other names:
@@ -75,17 +75,17 @@ Inside `core`: `domain` knows only `domain`, `enums` and `exceptions`. `gateway`
 | `core/controller` | The entry door of the core for one resource. Receives domain, calls the use case, returns the DTO | `@RestController`, `ResponseEntity`, any `if` |
 | `core/dto` | What the core returns, and records passed between use cases | Request bodies, HTTP status codes, Swagger annotations |
 | `infra/controller/web` | Routes, status codes, Swagger, conversion of the request to domain through the mapper | Business rules, access to a gateway or repository |
-| `infra/controller/dto` | The body and filters that enter | Rules, Bean Validation |
+| `infra/controller/dto` | The body and filters that enter, and the response that leaves | Rules, Bean Validation |
 | `infra/adapter/database` | JPA entities and Spring Data repositories | Rules |
 | `infra/adapter/gateway` | The implementation of each gateway | Rules; it only converts and delegates |
-| `infra/adapter/mapper` | Request to domain, entity to domain, domain to entity | Default values, uppercase, decisions |
+| `infra/adapter/mapper` | Request to domain, DTO to response, entity to domain, domain to entity | Default values, uppercase, decisions |
 | `infra/config/bean` | The assembly of use cases and core controllers | Logic |
 | `infra/handler` | The conversion of exceptions to HTTP | Rules |
 
 A creation request travels this way:
 
 ```
-RestauranteWebController  RequestDTO -> domain (RestauranteMapper)
+RestauranteWebController  Request -> domain, and DTO -> Response on the way back (RestauranteMapper)
   RestauranteController   chooses the use case
     CriarRestauranteUseCase   checks the rules, calls the gateway
       RestauranteGateway          interface, in core
@@ -147,7 +147,7 @@ public class Restaurante {
 }
 ```
 
-This is the one difference from `Validation belongs to the frontend`: in this mode the domain protects itself, as in the reference project. The rest of that section stays: no Bean Validation on the `RequestDTO`, and the frontend still validates before sending.
+This is the one difference from `Validation belongs to the frontend`: in this mode the domain protects itself, as in the reference project. The rest of that section stays: no Bean Validation on the `Request`, and the frontend still validates before sending.
 
 ### Gateway
 
@@ -168,14 +168,14 @@ public interface RestauranteGateway {
 }
 ```
 
-### Response DTO
+### DTO
 
-The conversion from domain lives in one place, the record's factory, instead of being repeated in each use case.
+The core returns `<Recurso>DTO` and does not know the API contract. The web controller turns it into `<Recurso>Response`, so the three names of `SKILL.md` keep their meaning here: `Request` enters, `DTO` travels inside, `Response` leaves. The conversion from domain lives in one place, the record's factory, instead of being repeated in each use case.
 
-`core/dto/restaurante/RestauranteResponseDTO.java`
+`core/dto/restaurante/RestauranteDTO.java`
 
 ```java
-public record RestauranteResponseDTO(
+public record RestauranteDTO(
 
         UUID id,
 
@@ -187,8 +187,8 @@ public record RestauranteResponseDTO(
 
 ) {
 
-    public static RestauranteResponseDTO de(Restaurante restaurante) {
-        return new RestauranteResponseDTO(
+    public static RestauranteDTO de(Restaurante restaurante) {
+        return new RestauranteDTO(
                 restaurante.getId(),
                 restaurante.getNome(),
                 restaurante.getHoraAbertura(),
@@ -234,8 +234,8 @@ public class CriarRestauranteUseCase {
 
     private final RestauranteGateway restauranteGateway;
 
-    public RestauranteResponseDTO executar(Restaurante restaurante) {
-        return RestauranteResponseDTO.de(restauranteGateway.save(restaurante));
+    public RestauranteDTO executar(Restaurante restaurante) {
+        return RestauranteDTO.de(restauranteGateway.save(restaurante));
     }
 }
 ```
@@ -249,11 +249,11 @@ public class AtualizarRestauranteUseCase extends RestauranteAbstractUseCase {
         super(restauranteGateway);
     }
 
-    public RestauranteResponseDTO executar(UUID id, Restaurante dados) {
+    public RestauranteDTO executar(UUID id, Restaurante dados) {
         var restaurante = buscarRestaurante(id);
         validarDono(restaurante, dados.getIdUsuario());
 
-        return RestauranteResponseDTO.de(restauranteGateway.save(restaurante.atualizar(dados)));
+        return RestauranteDTO.de(restauranteGateway.save(restaurante.atualizar(dados)));
     }
 }
 ```
@@ -271,11 +271,11 @@ public class RestauranteController {
     private final CriarRestauranteUseCase criarRestauranteUseCase;
     private final AtualizarRestauranteUseCase atualizarRestauranteUseCase;
 
-    public RestauranteResponseDTO salvar(Restaurante restaurante) {
+    public RestauranteDTO salvar(Restaurante restaurante) {
         return criarRestauranteUseCase.executar(restaurante);
     }
 
-    public RestauranteResponseDTO atualizar(UUID id, Restaurante restaurante) {
+    public RestauranteDTO atualizar(UUID id, Restaurante restaurante) {
         return atualizarRestauranteUseCase.executar(id, restaurante);
     }
 }
@@ -296,14 +296,15 @@ public class RestauranteWebController implements RestauranteDocs {
     private final RestauranteController restauranteController;
 
     @Override
-    public ResponseEntity<RestauranteResponseDTO> salvarRestaurante(RestauranteRequestDTO restauranteRequestDTO) {
-        var restaurante = restauranteController.salvar(RestauranteMapper.toDomain(restauranteRequestDTO));
-        return ResponseEntity.status(HttpStatus.CREATED).body(restaurante);
+    public ResponseEntity<RestauranteResponse> salvarRestaurante(RestauranteRequest restauranteRequest) {
+        var restauranteDTO = restauranteController.salvar(RestauranteMapper.toDomain(restauranteRequest));
+        return ResponseEntity.status(HttpStatus.CREATED).body(RestauranteMapper.toResponse(restauranteDTO));
     }
 
     @Override
-    public ResponseEntity<RestauranteResponseDTO> atualizarRestaurante(UUID id, RestauranteRequestDTO restauranteRequestDTO) {
-        return ResponseEntity.ok(restauranteController.atualizar(id, RestauranteMapper.toDomain(restauranteRequestDTO)));
+    public ResponseEntity<RestauranteResponse> atualizarRestaurante(UUID id, RestauranteRequest restauranteRequest) {
+        var restauranteDTO = restauranteController.atualizar(id, RestauranteMapper.toDomain(restauranteRequest));
+        return ResponseEntity.ok(RestauranteMapper.toResponse(restauranteDTO));
     }
 }
 ```
@@ -320,7 +321,7 @@ public final class RestauranteMapper {
     private RestauranteMapper() {
     }
 
-    public static Restaurante toDomain(RestauranteRequestDTO request) {
+    public static Restaurante toDomain(RestauranteRequest request) {
         return Restaurante.criar(request.nome(), request.idUsuario(), request.horaAbertura(), request.horaFechamento());
     }
 
@@ -331,6 +332,14 @@ public final class RestauranteMapper {
                 entity.getIdUsuario(),
                 entity.getHoraAbertura(),
                 entity.getHoraFechamento());
+    }
+
+    public static RestauranteResponse toResponse(RestauranteDTO restauranteDTO) {
+        return new RestauranteResponse(
+                restauranteDTO.id(),
+                restauranteDTO.nome(),
+                restauranteDTO.horaAbertura(),
+                restauranteDTO.horaFechamento());
     }
 
     public static RestauranteEntity toEntity(Restaurante restaurante) {
@@ -451,7 +460,7 @@ The use case wraps its writes in `transacaoGateway.executar(() -> ...)`, and the
 
 ## Errors
 
-The exceptions live in `core/exceptions` and the handler in `infra/handler`, with `ErrorResponseDTO` in `infra/handler/dto`. Everything else follows `The exception package` in `SKILL.md`: one `RuntimeException` per failure, without status codes, and one handler method per type.
+The exceptions live in `core/exceptions` and the handler in `infra/handler`, with `ErrorResponse` in `infra/handler/dto`. Everything else follows `The exception package` in `SKILL.md`: one `RuntimeException` per failure, without status codes, and one handler method per type.
 
 ## Tests
 
@@ -490,11 +499,11 @@ These are points of V2-RestauranteAPI that work against the model or against dec
 1. Migration, with the constraints
 2. Domain and its exceptions
 3. Gateway interface
-4. Response DTO and use cases
+4. DTO and use cases
 5. Core controller
 6. Entity, repository, mapper and gateway implementation
 7. Beans
-8. Request DTO, `*Docs` and web controller
+8. Request, Response, `*Docs` and web controller
 9. Handler methods for the new exceptions
 10. Tests and seed rows
 

@@ -13,7 +13,7 @@
   exceptions/                   one exception per business failure
     dto/  handler/
   model/
-    dto/<recurso>/              RequestDTO, ResponseDTO, projections and internal records
+    dto/<recurso>/              Request, Response and DTO records, and projections
     entity/<recurso>/
     mapper/<recurso>/
   repository/<recurso>/
@@ -27,7 +27,7 @@
 |---|---|
 | `controllers/`, `services/`, `entities/`, `dtos/`, `utils/` | the singular names above, under `model/` where it applies |
 | classes loose in `controller/`, `service/`, `repository/`, `model/entity/` | the package of their resource |
-| `model/request/`, `model/response/` | `model/dto/<recurso>/`, named `RequestDTO` / `ResponseDTO` |
+| `model/request/`, `model/response/` | `model/dto/<recurso>/`, named `<Nome>Request` / `<Nome>Response` |
 | packages named after an action or mechanism (`service/registrar`, `service/scheduled`) | the package of the resource they serve |
 | record or DTO declared in a service, controller or repository package | `model/dto/<recurso>/` |
 | `@RestControllerAdvice` elsewhere | `exceptions/handler/GlobalExceptionHandler` |

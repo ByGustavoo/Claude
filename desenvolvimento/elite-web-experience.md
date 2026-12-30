@@ -353,13 +353,13 @@ Decisão do usuário: **toda validação de campo e de filtro é do front-end, e
 
 Antes de ligar um formulário ou um filtro a um endpoint:
 
-1. **Leia o contrato da API**: o `<Nome>RequestDTO`, as colunas (`NOT NULL`, `CHECK`, tamanho) e a documentação do endpoint. Liste o que é obrigatório, o formato e os limites de cada campo.
+1. **Leia o contrato da API**: o `<Nome>Request`, as colunas (`NOT NULL`, `CHECK`, tamanho) e a documentação do endpoint. Liste o que é obrigatório, o formato e os limites de cada campo.
 2. **Cubra cada item da lista no front**: obrigatório (texto só com espaços conta como vazio), tamanho mínimo e máximo, sinal e casas decimais do valor, data que não pode ser futura e ano máximo, opção fora da lista, e campo que só é obrigatório conforme outro (a conta no cartão de débito).
 3. **Nada sai com erro**: o envio para antes da requisição, mostra a mensagem em cada campo e leva o foco ao primeiro.
 4. **Filtro se garante por construção**: opções fixas no seletor, início que nunca passa do fim (`min` e `max` no seletor de data) e campo inválido fora do pedido, sem mandar valor que a API não espera.
 5. **As regras ficam em funções puras, num lugar só**, reaproveitadas pelos formulários e com teste unitário: agora elas são a única barreira. Campo novo leva a regra e o teste no mesmo trabalho.
 
-Os tipos seguem o nome dos DTOs da API: `<Nome>RequestDTO` para o que é enviado, inclusive filtros, e `<Nome>ResponseDTO` para o que volta, sem um tipo que sirva aos dois lados. Campo obrigatório no contrato é obrigatório no tipo, sem `?`, para o compilador acusar o envio incompleto.
+Os tipos seguem o nome usado na API: `<Nome>Request` para o que é enviado, inclusive filtros, e `<Nome>Response` para o que volta (`RequestDTO` e `ResponseDTO` nos projetos que ainda usam esses nomes), sem um tipo que sirva aos dois lados. Campo obrigatório no contrato é obrigatório no tipo, sem `?`, para o compilador acusar o envio incompleto.
 
 A mensagem da API continua aparecendo quando a recusa é de regra de negócio (saldo insuficiente, registro duplicado). Autenticação, permissão e o que protege uma pessoa da outra são sempre da API; no front, esconder um botão é só conveniência.
 
