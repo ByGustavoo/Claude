@@ -186,8 +186,8 @@ function linhaDeStatus(dados) {
     trechoDoLimite('Sessão', dados.rate_limits?.five_hour),
     trechoDoLimite('Semana', dados.rate_limits?.seven_day),
     trechoDoContexto(dados.context_window),
-    trechoDaDuracao(dados.cost),
     trechoDoCache(dados.prompt_cache),
+    trechoDaDuracao(dados.cost),
   ]);
 }
 
