@@ -26,7 +26,7 @@ Tests have a cost: they are read, maintained, and debugged for as long as the co
 
 ## Java projects
 
-For Java and Spring Boot projects, the test model defined in the `Testing` section of `java-clean-architecture` is mandatory and takes precedence over the generic guidance in this skill wherever they differ: full `@SpringBootTest` context against a real PostgreSQL seeded by a test-only Flyway migration, `AbstractTest` / `AbstractControllerTest` base classes, one `<metodo>Test` per endpoint, service method and repository method, and no mocks, Testcontainers or slice tests. Load that skill before writing Java tests.
+For Java and Spring Boot projects, the test model defined in the `Testing` section of `java-mvc-clean-architecture` is mandatory and takes precedence over the generic guidance in this skill wherever they differ: full `@SpringBootTest` context against a real PostgreSQL seeded by a test-only Flyway migration, `AbstractTest` / `AbstractControllerTest` base classes, one `<metodo>Test` per endpoint, service method and repository method, and no mocks, Testcontainers or slice tests. Load that skill before writing Java tests.
 
 ## Before writing tests
 

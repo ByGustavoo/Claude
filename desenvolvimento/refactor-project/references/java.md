@@ -1,6 +1,6 @@
 # Java / Spring Boot
 
-`java-clean-architecture` defines how the code should look: layers, DTO names, controller method names, exceptions, comments, field order, tests. This file covers only what a cleanup needs on top of it. Where that skill says never to migrate the package structure as a side effect, note that here the migration is the task.
+`java-mvc-clean-architecture` defines how the code should look: layers, DTO names, controller method names, exceptions, comments, field order, tests. This file covers only what a cleanup needs on top of it. Where that skill says never to migrate the package structure as a side effect, note that here the migration is the task.
 
 ## Target structure
 
@@ -33,7 +33,7 @@
 | `@RestControllerAdvice` elsewhere | `exceptions/handler/GlobalExceptionHandler` |
 | packages with a role the standard does not name (`model/converter`, `security`, `client`) | keep them; the standard is not a reason to lose a meaningful package |
 
-A project deliberately built on ports and adapters (`domain/`, `application/`, `infrastructure/`) is the one case to ask about first: converting it is a change of architecture, not of folders.
+A project deliberately built on ports and adapters (`core/` and `infra/`, or `domain/`, `application/` and `infrastructure/`) is the one case to ask about first: converting it is a change of architecture, not of folders.
 
 ### What a move breaks without the compiler noticing
 

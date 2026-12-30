@@ -35,7 +35,7 @@ If the current directory is not a project (the home folder, a folder of projects
 
 1. The project's `CLAUDE.md`. It records decisions the user already made, some of them against the "clean" option. An item marked "não reintroduza" or explaining why something looks odd is not a finding.
 2. The conventions for the stack. They are the measure of "right" here, not generic best practice:
-   - Java / Spring Boot: `references/java.md` and the `java-clean-architecture` skill
+   - Java / Spring Boot: `references/java.md` and the `java-mvc-clean-architecture` skill
    - React / TypeScript: `references/web.md`; load `elite-web-experience` only if an approved change would alter what appears on screen, which a refactor should not do
    - Another stack: apply the workflow below with the project's own tools and layout, and say that the user's folder standard does not cover it
 3. `git status` and the current branch.

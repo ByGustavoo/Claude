@@ -38,7 +38,7 @@ O conteúdo é separado por assunto, e cada pasta reúne a skill com tudo o que 
 |---|---|
 | 🗂️ `start-project` | Abrir um repositório desconhecido, auditá-lo e criar ou atualizar o `CLAUDE.md` e o `README.md` a partir de fatos verificados |
 | 🔍 `project-classifier` | Classificar o tipo do projeto com base em evidências reais e derivar o fluxo de publicação e as skills que se aplicam |
-| ☕ `java-clean-architecture` | Backend Java / Kotlin / Spring Boot — fronteiras de Clean Architecture, portas e adaptadores, JPA, transações, DTOs de Request e Response e semântica REST |
+| ☕ `java-mvc-clean-architecture` | Backend Java / Kotlin / Spring Boot — Spring MVC em camadas como padrão e Clean Architecture (`core` e `infra`) só quando pedida, com SOLID, JPA, transações, DTOs de Request e Response e semântica REST |
 | 🎨 `elite-web-experience` | Qualquer trabalho de interface web — layout, componentes, CSS, tipografia, acessibilidade, responsividade e animações, inclusive as páginas de erro 404, 403 e de falha geral |
 | 🧹 `refactor-project` | Limpar e organizar um projeto inteiro sem mudar o comportamento — código sem uso, duplicação, visibilidade, métodos e classes grandes (SOLID) e pastas no padrão do PrismaAPI e do PrismaWeb |
 | ✅ `testing` | Definir e executar a estratégia de testes proporcional ao risco da mudança, antes de declarar qualquer trabalho concluído |
@@ -122,7 +122,7 @@ O `CLAUDE.md` define o comportamento padrão para todos os projetos. Um `CLAUDE.
 
 * 🎨 **Interface web sempre passa pela `elite-web-experience`**: a skill é invocada antes de criar ou alterar qualquer interface, de uma página inteira a trocar a cor de um botão.
 
-* ✅ **O front valida, a API aplica a regra de negócio**: campo obrigatório, formato e limite são garantidos no front-end antes do envio, e o banco é a rede de segurança. A regra está nas duas skills, `elite-web-experience` e `java-clean-architecture`.
+* ✅ **O front valida, a API aplica a regra de negócio**: campo obrigatório, formato e limite são garantidos no front-end antes do envio, e o banco é a rede de segurança. A regra está nas duas skills, `elite-web-experience` e `java-mvc-clean-architecture`.
 
 * 🔎 **O que decide é o resultado, não a descrição do pedido**: corrigir um bug de layout, ajustar um gráfico ou arrumar um alinhamento também contam, porque mudam o que a pessoa vê na tela.
 
@@ -161,6 +161,9 @@ $ for arquivo in Claude/{desenvolvimento,videos,cortes}/*.md; do
 
 # Copia as referências de Java e Web e os scripts de varredura e comparação da refactor-project
 $ cp -r Claude/desenvolvimento/refactor-project/* ~/.claude/skills/refactor-project/
+
+# Copia a referência do modo Clean Architecture da java-mvc-clean-architecture
+$ cp -r Claude/desenvolvimento/java-mvc-clean-architecture/* ~/.claude/skills/java-mvc-clean-architecture/
 
 # Copia os arquivos-modelo que a project-video e a short-form-video reaproveitam em cada vídeo
 $ cp -r Claude/videos/project-video/modelo ~/.claude/skills/project-video/
@@ -215,7 +218,9 @@ A linha mostra o modelo e o esforço, a pasta e a branch do git (com arquivos al
 ├── desenvolvimento
 │   ├── start-project.md              Onboarding em um repositório e documentação
 │   ├── project-classifier.md         Classificação do projeto e fluxo de release
-│   ├── java-clean-architecture.md    Backend Java e Spring com Clean Architecture
+│   ├── java-mvc-clean-architecture.md   Backend Java e Spring em MVC, com Clean Architecture a pedido
+│   ├── java-mvc-clean-architecture
+│   │   └── references                Pastas, camadas e exemplos do modo Clean Architecture
 │   ├── elite-web-experience.md       Web Design, UX/UI, front-end e acessibilidade
 │   ├── refactor-project.md           Limpeza, SOLID e pastas do projeto, sem mudar o comportamento
 │   ├── refactor-project
@@ -256,7 +261,7 @@ Uma skill raramente age sozinha. Uma tarefa de backend costuma percorrer o camin
 <br>
 
 ```bash
-project-classifier  →  java-clean-architecture  →  testing  →  code-review  →  release-project
+project-classifier  →  java-mvc-clean-architecture  →  testing  →  code-review  →  release-project
 ```
 
 <br>

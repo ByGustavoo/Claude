@@ -121,7 +121,7 @@ Before a commit, push, or PR, additionally check for:
 
 Prefer evidence from this repository over generic best practices. "This project uses MapStruct everywhere else" is a real finding; "you should consider using a mapper" usually is not.
 
-The user's own conventions count as project evidence. In a Java backend, the review checklist and the test model of `java-clean-architecture` apply; in a web interface, the closing checklist of `elite-web-experience` applies. A change that breaks one of those rules is a finding with the same standing as a break from the repository's own code.
+The user's own conventions count as project evidence. In a Java backend, the review checklist and the test model of `java-mvc-clean-architecture` apply; in a web interface, the closing checklist of `elite-web-experience` applies. A change that breaks one of those rules is a finding with the same standing as a break from the repository's own code.
 
 Do not manufacture issues to make a review look thorough. Inventing findings costs the reader more than it costs you, and it makes the real findings harder to trust.
 

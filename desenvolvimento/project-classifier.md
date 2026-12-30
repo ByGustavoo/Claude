@@ -80,7 +80,7 @@ The skills that follow from the type:
 | Type | Skills |
 |---|---|
 | Web / frontend | `elite-web-experience` |
-| Backend / API in Java or Kotlin | `java-clean-architecture`, `testing` |
+| Backend / API in Java or Kotlin | `java-mvc-clean-architecture`, `testing` |
 | Any other backend / API | `testing` |
 | Fullstack or monorepo | the skills of the half or package the change touches |
 | Any type, reviewing a meaningful change | `code-review` |

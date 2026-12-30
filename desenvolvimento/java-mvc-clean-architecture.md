@@ -1,88 +1,130 @@
 ---
-name: java-clean-architecture
-description: Guide Java and Spring Boot backend work with Clean Architecture boundaries - domain and use cases free of framework coupling, ports and adapters, DTOs at the right layer, correct JPA mapping and fetch strategies, transaction boundaries, Request/Response DTO naming, field validation left to the frontend, and REST semantics. Use for any Java or Kotlin backend task — creating or changing controllers, services, use cases, entities, repositories, mappers, exception handlers, Spring configuration or tests (it defines the mandatory test model for Java projects); designing an endpoint; debugging N+1 queries or LazyInitializationException; or deciding where a piece of business logic belongs. Trigger it even for small backend edits, since a single rule placed in the wrong layer is what erodes an architecture over time.
+name: java-mvc-clean-architecture
+description: The user's standard for Java and Spring Boot backends. By default it builds in layered Spring MVC (config, controller, enums, exceptions, model, repository, service, util) following SOLID, with small methods and the narrowest visibility. Clean Architecture (core and infra, with domain, use cases and gateways) is a second mode, used only when the user explicitly asks for it. Also covers JPA mapping, transaction boundaries, Request/Response DTO naming, field validation left to the frontend, and REST semantics. Use for any Java or Kotlin backend task — starting a project; creating or changing controllers, services, entities, repositories, mappers, exception handlers, Spring configuration or tests (it defines the mandatory test model for Java projects); designing an endpoint; debugging N+1 queries or LazyInitializationException; or deciding where a business rule belongs. Trigger it even for small backend edits, since a single rule in the wrong layer is what erodes an architecture over time.
 ---
 
-# Java Clean Architecture
+# Java MVC and Clean Architecture
 
 ## Responsibility
 
-Keep Java backends maintainable by putting each concern where it belongs and keeping business rules independent of the frameworks that happen to deliver them.
+Keep Java backends organized the way the user organizes them: each class in the folder of its role, business rules in one place, small methods and nothing more visible than it needs to be.
 
-The point of the boundaries is not purity. It is that business rules you can read, test, and change without booting Spring stay cheap to change for years; rules tangled into controllers and entities do not.
+The point is not purity. Code organized this way stays cheap to read, test and change for years; rules spread over controllers and entities, and methods that do five things, do not.
+
+## Which architecture to use
+
+| Situation | Architecture |
+|---|---|
+| New Spring Boot project, or any request that does not mention architecture | **Spring MVC**, described in this file |
+| The user asks for Clean Architecture in the request ("usa Clean Arch", "no modelo CleanArch", "roda com essa skill usando o Clean Arch") | **Clean Architecture**: read `references/clean-architecture.md` before writing code and follow its folders exactly |
+| The project already exists | The one it already has |
+
+- **Spring MVC is the default, always.** Do not ask which one to use, and do not suggest Clean Architecture because the project is large or has many rules.
+- **The name of this skill is not a request.** It names the two models it covers. Loading it, or the user saying "usa a skill java-mvc-clean-architecture", means Spring MVC. Clean Architecture needs the user to ask for the model itself. The skill was called `java-clean-architecture` before, and older documents may still use that name.
+- The choice holds for the whole project. Never mix the two: no `usecase/` or `gateway/` in an MVC project, no `service/` or `util/` in a Clean Architecture one.
+- Everything in this file about SOLID, naming, persistence, APIs, code style and tests holds in both modes, except where the reference states otherwise.
 
 ## Respect what exists first
 
-Read the existing architecture before restructuring anything. A project with an established structure — even an imperfect one — is better served by consistency than by a textbook layout imposed halfway.
-
-Two useful defaults:
+Read the existing code before restructuring anything. A project with an established structure, even an imperfect one, is better served by consistency than by another layout imposed halfway.
 
 - If the project already has a convention, follow it and mention the divergence from these guidelines rather than silently correcting it.
-- If the project has no convention, apply what follows.
+- Never migrate package structure as a side effect of an unrelated task. Reorganizing a whole project is the job of `refactor-project`.
 
-Never migrate package structure as a side effect of an unrelated task.
-
-### The layout these projects actually use
-
-The user's Spring Boot projects (PrismaAPI among them) use a layered layout, and every concrete convention further down — `Where types live`, `Controllers and routes`, `The exception package`, the test model — is written for it:
+## The Spring MVC layout
 
 ```
-config/        Spring configuration and beans
-controller/    <Recurso>Controller + <Recurso>Docs, one package per resource
-enums/         domain enums
-exceptions/    business exceptions, dto/ and handler/GlobalExceptionHandler
-model/dto/     request and response DTOs, projections, internal records
-model/entity/  JPA entities
-model/mapper/  MapStruct mappers
-repository/    Spring Data repositories and Specifications
-service/       business rules and calculations
+<base package>/
+  <Projeto>Application.java
+  config/                   Spring configuration, security, filters and beans
+  controller/<recurso>/     <Recurso>Controller + <Recurso>Docs
+  enums/                    domain enums
+  exceptions/               one exception per business failure
+    dto/                    ErrorResponseDTO
+    handler/                GlobalExceptionHandler
+  model/
+    dto/<recurso>/          request and response DTOs, projections, internal records
+    entity/<recurso>/       JPA entities
+    mapper/<recurso>/       MapStruct mappers
+  repository/<recurso>/     Spring Data repositories and Specifications
+  service/<recurso>/        business rules, calculations and scheduled jobs
+  util/                     pure functions used by more than one class
 ```
 
-In that layout the principles of the next sections map directly: the service is the use case and holds the business rules and the transaction boundary, the controller is the presentation adapter, the repository is the persistence adapter, and `model/entity` accepts JPA annotations as a deliberate coupling. Apply the rules about where logic belongs in those terms instead of introducing ports, gateways or a `domain/` package into a project that does not have them.
+The resource package is singular, lowercase and without separators (`compraparcelada`), and every layer uses the same one. Create a folder when its first class appears: a project without shared functions has no `util/`.
 
-## Layers
+| Folder | Holds | Does not hold |
+|---|---|---|
+| `controller` | The endpoints: receives the DTO, calls the service, answers with the status | Business rules, repositories, calculations, `@Transactional` |
+| `service` | Every business rule and the transaction boundary | HTTP (`ResponseEntity`, `HttpStatus`, cookies), records and DTOs declared inside it |
+| `repository` | Queries | Rules, decisions |
+| `model/entity` | The mapping of the table | Rules, JSON annotations |
+| `model/dto` | Data that enters, leaves or passes between classes | Access to a repository or service |
+| `model/mapper` | Conversion between entity and DTO | Calculations and decisions |
+| `config` | Spring configuration | Hidden business behaviour |
+| `util` | Stateless functions, such as `ValorUtil` and `TextoUtil` | Beans, repositories, rules that belong to one resource |
 
-```
-domain/          entities, value objects, domain exceptions, business rules
-application/     use cases, port interfaces (in), gateway interfaces (out)
-infrastructure/  JPA entities, repository implementations, HTTP clients, messaging
-presentation/    Spring controllers, request/response DTOs, exception handlers
-config/          Spring configuration, beans, security
-```
+A practical check: if a rule could not be exercised without an HTTP request, it is in the wrong place. A controller with an `if` about business state is a rule that no test will find.
 
-**The dependency rule:** dependencies point inward. `presentation` and `infrastructure` may depend on `application` and `domain`. `domain` depends on nothing in this project.
+**`util/` in detail.** A `final class <Assunto>Util` with a private constructor and `public static` methods that depend only on their parameters. A function enters it when a second class needs it; while only one class uses it, it is a private method there. Name it after its subject, never `Utils`, `Helper` or `Funcoes`. If it needs a repository or another bean, it is a service.
 
-Concretely, a domain class should not import `org.springframework`, `jakarta.persistence`, or anything HTTP — unless the project has explicitly accepted that coupling, which is a legitimate choice for small services as long as it is deliberate and consistent.
+## SOLID
 
-The inversion that makes this work: the use case declares the interface it needs, in `application/gateway/OrderGateway.java`:
+Apply these while writing, not in a later cleanup.
+
+**S, one responsibility.** A class has one reason to change, and a method does one thing.
+
+- Split a service by what it takes care of, not by size alone. In a login, `LoginService` checks the password, `SessaoService` takes care of the session and `TentativaLoginService` counts the errors. The sign that it is time to split is a group of methods that uses dependencies the others do not touch.
+- Past about 300 lines, look for a second responsibility before adding anything else to the class.
+
+**O, open to extension.** A new case should arrive as new code, not as one more branch in an `if` that already exists in several places. When the same `switch` over a type shows up a second time, move the behaviour to the enum or to one class per type.
+
+**L, substitution.** A subclass works wherever the parent does, without refusing or emptying an inherited method. Inherit only to share steps that the subclasses really have in common; otherwise inject the collaborator.
+
+**I, small interfaces.** An interface has only what its caller uses, one `*Docs` per controller, one repository per entity. A method receives what it needs, not a whole object to read one field, unless the object is what the method is about.
+
+**D, dependency inversion.** Dependencies come in through the constructor (`private final` + `@RequiredArgsConstructor`), never through `new`, a static call to a bean or, outside the tests, an `@Autowired` field. An external system, such as e-mail, storage or another API, gets its own class, so that the business rule does not know the technology.
+
+**The limit.** The user agreed that a principle applied where it does not help makes the code worse. Do not create an interface with a single implementation (`ContaService` + `ContaServiceImpl`), a base class to share two lines, or a factory or strategy where an `if` is enough. The gateways of the Clean Architecture mode are the exception, because there the interface is what keeps the core free of frameworks.
+
+### Small methods
+
+A public service method reads like a summary of the operation; each step is a private method with a name that says what it does:
 
 ```java
-public interface OrderGateway {
-    Optional<Order> findById(OrderId id);
-    Order save(Order order);
-}
+    @Transactional
+    public LancamentoResponseDTO salvar(LancamentoRequestDTO lancamentoRequestDTO) {
+        var conta = buscarConta(lancamentoRequestDTO.idConta());
+        validarSaldo(conta, lancamentoRequestDTO);
+
+        var lancamento = lancamentoRepository.save(montarLancamento(lancamentoRequestDTO, conta));
+        atualizarSaldo(conta, lancamento);
+
+        return lancamentoMapper.toDTO(lancamento);
+    }
 ```
 
-And infrastructure implements it, in `infrastructure/persistence/OrderRepositoryAdapter.java`:
+- **Aim for up to 20 lines. Past 30, split**, unless the method only assembles one object in order, with no decision along the way.
+- Split when a piece can be named: a validation, a search, a calculation, the assembly of an object. If the best name is `parte1`, or the piece would need six parameters, the cut is in the wrong place.
+- At most two levels of nesting. Leave early with `return` or an exception instead of opening another `else`, and extract the body of a loop that does more than one thing.
+- No boolean parameter that makes the method do two different things: write two methods.
+- Order: the public methods first, then the private ones, in the order they are called.
 
-```java
-@Component
-class OrderRepositoryAdapter implements OrderGateway { ... }
-```
+### The narrowest visibility that works
 
-## Where logic belongs
+Start at `private` and open only when a real caller requires it.
 
-Business rules live in the domain or the use case.
+| Who uses it | Visibility |
+|---|---|
+| Only the class itself | `private` |
+| The class and its subclasses | `protected` |
+| Another class, or the framework (`@Bean`, `@ExceptionHandler`, `@Scheduled`, `@EventListener`, an override, an endpoint) | `public` |
 
-Logic does **not** belong in:
-
-- **Controllers** — they translate HTTP to a use case call and back. A controller with an `if` about business state is a rule that no test will find.
-- **Repositories** — they fetch and persist.
-- **JPA entities** — persistence concerns; putting rules here couples them to the ORM lifecycle.
-- **Mappers** — they convert shapes, they do not decide anything.
-- **Framework configuration** — configuration is not a place to hide behaviour.
-
-A practical design check: if the rule could not, even in principle, be exercised without an HTTP request or a JPA session, it is probably in the wrong place. This is a question about where the code lives, not about how it is tested — tests always follow the model in the `Testing` section.
+- This covers methods, fields, constants, constructors and nested classes. A field is always `private`, except in an abstract class whose subclasses use it, where it is `protected`. A constant is `public` only when another class reads it.
+- A class created for others to extend is `abstract`, and what it offers to them is `protected`, not `public`.
+- **`static` only where there is no instance.** In a service, controller, exception handler, configuration class or enum, a helper method belongs to the instance, and a method reference to it is `this::metodo`, not `Classe::metodo`. The user rejected `private static` helpers in services explicitly. `static` stays in utility classes (`*Util`), Specification classes, a record's or domain object's factory (`VariacaoDTO.entre`) and the helpers that factory calls, the `@Named` methods a MapStruct `uses` class exposes, constants and `main`.
+- Do not make something `public` for a test. Test it through the public method that uses it.
+- **`@Transactional`, `@Cacheable` and `@Async` methods stay `public`** and are called from another class. Spring applies them through a proxy, so on a `private` method, or in a call from inside the same class, they silently do nothing. Check this whenever a method is extracted or a class is split.
 
 ## Where types live
 
@@ -106,7 +148,7 @@ When a frontend of the same user mirrors these types, rename them there in the s
 
 ## Transactions
 
-Transaction boundaries belong at the use case, not the controller and not the repository. That is the layer that knows what constitutes one complete unit of work.
+Transaction boundaries belong at the service, not the controller and not the repository. That is the layer that knows what constitutes one complete unit of work.
 
 - Keep transactions as short as the work allows. Never hold one open across an HTTP call to an external system.
 - Use `@Transactional(readOnly = true)` for queries — it lets the persistence provider skip dirty checking.
@@ -129,7 +171,7 @@ List<Order> orders = repository.findAll();
 orders.forEach(o -> o.getItems().size());
 ```
 
-The fix — fetch what the use case needs, in one query:
+The fix — fetch what the operation needs, in one query:
 
 ```java
 @Query("select distinct o from Order o join fetch o.items where o.status = :status")
@@ -140,7 +182,7 @@ List<Order> findByStatusWithItems(@Param("status") OrderStatus status);
 
 Use the project's established mapping approach. If MapStruct is already in use, use MapStruct — introducing a second mapping strategy alongside it doubles the places a field can be forgotten.
 
-Keep mapping mechanical. The moment a mapper starts computing a value or deciding something conditionally, that logic belongs in the domain.
+Keep mapping mechanical. The moment a mapper starts computing a value or deciding something conditionally, that logic belongs in the service.
 
 ## APIs
 
@@ -303,8 +345,6 @@ public class RequisicaoInvalidaException extends RuntimeException {
 ```
 
 The blank line after the class declaration stays; the one before the closing brace does not. The same rule applies to methods, enums, interfaces, and records. In a record whose components are spread over several lines, the blank line before `) {}` is part of the component list and is kept — the rule is about `}` closing a body, not about a record header.
-
-**Helper methods belong to the instance and are as private as their callers allow.** In a service, controller, exception handler, configuration class or enum, a helper method is `private` and not `static`; a method reference to it is `this::metodo`, not `Classe::metodo`. Use `static` only where no instance exists: utility classes (`*Util`), Specification classes, a record's static factory (`VariacaoDTO.entre`) and the helpers that factory calls, and the `@Named` methods a MapStruct `uses` class exposes. Make a method `public` only when another class calls it or the framework does (`@Bean`, `@ExceptionHandler`, `@Scheduled`, `@EventListener`, an override). The user rejected `private static` helpers in services explicitly.
 
 **Write a literal used in one place directly where it is used.** A `private static final` constant holding a literal exists only when the same value is referenced in two or more places in the class. A message thrown once, a label string, a page size, a scale used by a single `setScale` — each goes literal at its point of use:
 
@@ -579,9 +619,13 @@ Run `./gradlew test` with the project's PostgreSQL running (usually its `docker-
 
 ## Review checklist
 
-- [ ] Domain has no framework imports it should not have
-- [ ] Business rules are in the domain or use case, not the controller, repository, or entity
-- [ ] Transaction boundary is at the use case, and no external call happens inside it
+- [ ] The architecture is Spring MVC, unless the user asked for Clean Architecture or the project already uses it
+- [ ] Each class is in the folder of its role, and business rules are in the service, not in the controller, repository, entity or mapper
+- [ ] No method does more than one thing or passes 30 lines without being a plain assembly, and no class has two responsibilities
+- [ ] Everything is as private as its callers allow: `private` for the class itself, `protected` for subclasses, `public` only for another class or the framework
+- [ ] No `static` helper outside `*Util`, Specifications, factories and `@Named` methods, and no function in `util/` used by a single class
+- [ ] No interface with a single implementation and no abstraction without a second case
+- [ ] Transaction boundary is at the service, and no external call happens inside it
 - [ ] Relationships have deliberate fetch strategies; no accidental N+1
 - [ ] Collection endpoints are paginated
 - [ ] No entity is exposed directly in an API response
