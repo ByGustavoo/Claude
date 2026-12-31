@@ -195,6 +195,10 @@ The distinction is deliberate: a broken frontend deploy is visible and quickly r
 
 Follow the repository's own conventions and CI. When there is no explicit convention, default to branch plus Pull Request — these categories affect consumers or environments outside the repository.
 
+### Pull Request title
+
+The title is only the commit code, such as `PRM-76`. What changed goes in the description, never in the title. The user has asked for this more than once.
+
 ### Pull Request description
 
 ```markdown
