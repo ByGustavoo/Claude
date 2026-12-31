@@ -1,6 +1,6 @@
 ---
 name: java-mvc-clean-architecture
-description: The user's standard for Java and Spring Boot backends. By default it builds in layered Spring MVC (config, controller, enums, exceptions, model, repository, service, util) following SOLID, with small methods and the narrowest visibility. Clean Architecture (core and infra, with domain, use cases and gateways) is a second mode, used only when the user explicitly asks for it. Also covers JPA mapping, transaction boundaries, Request/Response/DTO naming, field validation left to the frontend, and REST semantics. Use for any Java or Kotlin backend task — starting a project; creating or changing controllers, services, entities, repositories, mappers, exception handlers, Spring configuration or tests (it defines the mandatory test model for Java projects); designing an endpoint; debugging N+1 queries or LazyInitializationException; or deciding where a business rule belongs. Trigger it even for small backend edits, since a single rule in the wrong layer is what erodes an architecture over time.
+description: The user's standard for Java and Spring Boot backends. By default it builds in layered Spring MVC (config, controller, enums, exceptions, model, repository, service, util) following SOLID, with small methods and the narrowest visibility. Clean Architecture (core and infra) is a second mode, used only when the user explicitly asks for it. Also covers JPA mapping, transaction boundaries, Request/Response/DTO naming, field validation left to the frontend, REST semantics, logging (where, level and message) and Docker. Use for any Java or Kotlin backend task — starting a project; creating or changing controllers, services, entities, repositories, mappers, exception handlers, Spring configuration or tests (it defines the mandatory test model for Java projects); designing an endpoint; debugging N+1 queries or LazyInitializationException; or deciding where a business rule belongs. Trigger it even for small backend edits, since a single rule in the wrong layer is what erodes an architecture over time.
 ---
 
 # Java MVC and Clean Architecture
@@ -22,7 +22,7 @@ The point is not purity. Code organized this way stays cheap to read, test and c
 - **Spring MVC is the default, always.** Do not ask which one to use, and do not suggest Clean Architecture because the project is large or has many rules.
 - **The name of this skill is not a request.** It names the two models it covers. Loading it, or the user saying "usa a skill java-mvc-clean-architecture", means Spring MVC. Clean Architecture needs the user to ask for the model itself. The skill was called `java-clean-architecture` before, and older documents may still use that name.
 - The choice holds for the whole project. Never mix the two: no `usecase/` or `gateway/` in an MVC project, no `service/` or `util/` in a Clean Architecture one.
-- Everything in this file about SOLID, naming, persistence, APIs, code style and tests holds in both modes, except where the reference states otherwise.
+- Everything in this file about SOLID, naming, persistence, APIs, code style, logging and tests holds in both modes, except where the reference states otherwise.
 
 ## Respect what exists first
 
@@ -231,6 +231,8 @@ Use the project's established mapping approach. If MapStruct is already in use, 
 
 Keep mapping mechanical. The moment a mapper starts computing a value or deciding something conditionally, that logic belongs in the service.
 
+A service does not assemble an entity with a run of `objeto.setX(...)`: that is the mapper's `toEntity`, or an update method with `@MappingTarget`. The user rejected those runs explicitly. What stays in the service is a change of state of one or two fields, such as `setAtivo(false)` or `setFim(agora)`.
+
 ## APIs
 
 - **The API does not validate fields or filters; the frontend does.** The user decided this explicitly. The frontend guarantees that what it sends is filled in and in the shape the API expects, and the API holds only business rules. See `Validation belongs to the frontend` below.
@@ -398,7 +400,10 @@ The blank line after the class declaration stays; the one before the closing bra
 ```java
     private Conta buscar(UUID id) {
         return contaRepository.findById(id)
-                .orElseThrow(() -> new ContaNaoEncontradaException("Conta não encontrada!"));
+                .orElseThrow(() -> {
+                    log.error("Conta não encontrada! - ID: [{}]", id);
+                    return new ContaNaoEncontradaException("Conta não encontrada!");
+                });
     }
 ```
 
@@ -411,6 +416,108 @@ The rule is about literals — messages, other strings, numbers, characters. A v
 ```
 
 **End every error message with `!`.** That covers the text passed to business exceptions, and the fixed `title` and `detail` strings of the exception handler. When an external contract writes a message ending in a period (`Conta não encontrada.`), keep its wording and swap only the final period for `!`; periods between sentences stay as they are.
+
+## Logging
+
+Every API logs what it does. The user asked for this explicitly: a service without logs is unfinished work.
+
+**The line.** Log4j2 with the class name in parentheses, supplied by the pattern (`%c{1}`) and never typed in the message:
+
+```
+%d{HH:mm:ss.SSS} [%t] %-5level (%c{1}) - %msg%n
+21:07:54.216 [http-nio-9029-exec-6] INFO  (UnidadeService) - Salvando a unidade... - Usuário: [76efb360-...]
+```
+
+The same pattern goes in the console and in the file. The console wraps it in `%highlight{...}{ERROR=red, WARN=yellow, INFO=green, DEBUG=white, TRACE=cyan}`. The file exists only in `prod`: a `RollingFile` in `/app/logs`, one per day, kept for 30 days.
+
+**The three profiles.**
+
+| Profile | Shows |
+|---|---|
+| `dev` and `test` | Everything: `<base package>: DEBUG`, `org.hibernate.SQL: DEBUG`, `org.hibernate.orm.jdbc.bind: TRACE` and `format_sql: true` |
+| `prod` | `root: INFO`, so INFO, WARN and ERROR. Never SQL, and `org.hibernate.orm.jdbc.error: "OFF"`, because that logger writes the values the database refused |
+
+### Where to log, and at which level
+
+Logs are written together with the code, in every project, without waiting for the user to ask. Reading only the log, someone must be able to tell who did what, and why something was refused.
+
+| Level | When | Example |
+|---|---|---|
+| `log.info` | Something normal that matters is happening or has happened: a login, a logout, a record being saved, changed or deleted, a query the user asked for, a job that started or finished | `Usuário entrou no sistema! - ID: [{}]` |
+| `log.warn` | Something unusual, but the code **goes on without throwing**: a fallback was used, an external call will be tried again, an item in a batch was skipped, a blocked address was turned away by a filter | `Falha ao ler o cache! Buscando no banco... - Cache: {}` |
+| `log.error` | The operation **failed or was refused**. It always comes on the line right before the `throw` | `Conta não encontrada! - ID: [{}]` |
+| `log.debug` | Detail that only helps while developing, and what the screen repeats by itself, such as a refresh every 30 seconds | `Buscando o resumo... - Usuário: [{}]` |
+
+**No `throw new` without a `log.error` right before it.** The user set this rule, and it has no exception by type: record not found, business rule, permission and technical failure all follow it. Older code that uses `log.warn` before a "not found" predates the rule: do not copy it. The same goes for an exception returned inside `orElseThrow`, which therefore needs a block lambda, never `() -> new X(...)` nor `X::new`:
+
+```java
+    private Conta buscar(UUID id) {
+        return contaRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("Conta não encontrada! - ID: [{}]", id);
+                    return new ContaNaoEncontradaException("Conta não encontrada!");
+                });
+    }
+
+    private void validarSaldo(Conta conta, SaqueRequest saqueRequest) {
+        if (conta.getSaldo().compareTo(saqueRequest.valor()) < 0) {
+            log.error("Saldo insuficiente para o saque! - ID da Conta: [{}]", conta.getId());
+            throw new SaldoInsuficienteException("Saldo insuficiente!");
+        }
+    }
+```
+
+When wrapping a caught exception, pass it as the last argument, without a placeholder, so the stack trace is kept: `log.error("Falha ao enviar o e-mail! - ID do Usuário: [{}]", id, ex)`. Do not log and throw the same failure again in each layer it crosses: the class that creates the exception logs it.
+
+**The points that always get a log:**
+
+- **The start of each public service method** called by a controller, a job or a listener: `info`, on the first line.
+- **The end of what creates something or changes the state of the system**: `info` with the new id, because the first line did not have it yet.
+- **Access**: login, logout, expired session and change of permission are `info`. A refused login is `error`, before its `throw`, and never says what was typed.
+- **Each `throw`**: `error`.
+- **Each `catch` that does not throw again**: `warn` if the operation goes on, `error` if it was lost. An empty `catch` is never acceptable.
+- **External systems** (another API, e-mail, storage, queue): `info` before the call, and `warn` or `error` when it fails.
+- **Scheduled jobs**: `info` at the start and at the end, with how many records were handled.
+
+```java
+    @Transactional
+    public UsuarioResponse salvar(UsuarioRequest usuarioRequest) {
+        log.info("Salvando o usuário... - Perfil: {}", usuarioRequest.perfil());
+        validarNomeLivre(usuarioRequest.nome());
+
+        var usuario = usuarioRepository.save(usuarioMapper.toEntity(usuarioRequest));
+        log.info("Usuário salvo! - ID: [{}] - Perfil: {}", usuario.getId(), usuario.getPerfil());
+
+        return usuarioMapper.toResponse(usuario);
+    }
+```
+
+These are models, not a list to copy. In each project, adapt the verb, the noun and the values to its domain.
+
+### How to write the message
+
+`<what is happening> - <Name>: <value> - <Name>: <value>`, in the project's language.
+
+- **In progress:** gerund and ellipsis, `Salvando o usuário...`. **Done:** participle and `!`, `Usuário salvo!`. **Refused or failed:** what went wrong and `!`, `Já existe uma conta com esse nome!`.
+- **Parameters:** say which record and, when the operation has a logged user, who asked, as in `- ID: [{}] - Usuário: [{}]`. Ids go in brackets, other values do not. Add what explains the refusal, such as the status, the type, the quantity or the period.
+- The text of the `error` may be the same as the exception's. The parameters go only in the log.
+- Use `{}` placeholders, never concatenation or `String.format`.
+- **The class name comes from the logger.** Annotate the class with `@Slf4j`, above `@Service`, and the pattern prints it in parentheses. Never type the class or method name in the message.
+
+### Where not to log
+
+- Controllers, repositories, mappers, entities and `*Util` do not log: the service already told the story.
+- A private step or an internal read that adds nothing to the first line of the operation.
+- Inside a loop over records: log the total once.
+- `GlobalExceptionHandler` logs only what no service logged: an unexpected error with the stack trace, denied access, and a data conflict with the constraint name instead of the exception, whose text carries the SQL.
+
+**What never goes in a log:** a password, token, cookie or session code, and personal data such as a person's name, document, phone, e-mail, plate or the text searched. "Which user" is answered by the id. The name of something that is not a person, such as an account or a category, may appear.
+
+## Docker
+
+Follow PrismaAPI: `Dockerfile` in two stages (`gradle:jdk25` builds, `eclipse-temurin:25-jre` runs), `docker-compose-postgres.yml` for the development database and `docker-compose-<projeto>.yml` for production, with `SPRING_PROFILES_ACTIVE=prod`, `DATABASE_*` read from `.env`, `./logs:/app/logs` and `restart: always`. Keep `.env` in `.dockerignore` and `.gitignore`, and describe it in `.env.example`.
+
+An API that filters by the caller's address sees Docker's gateway, not the real computer. Publish the port only on `127.0.0.1`, fix the subnet of the network and allow only its gateway.
 
 ## Testing
 
@@ -691,5 +798,9 @@ Run `./gradlew test` with the project's PostgreSQL running (usually its `docker-
 - [ ] No blank line before any closing brace, and the file ends at its final `}`
 - [ ] No `private static final` literal (message, string, number) is referenced in only one place; built objects such as `Sort.by(...)` may stay constants
 - [ ] Every error message ends with `!`
+- [ ] Every `throw new`, and every exception returned in `orElseThrow`, has a `log.error` on the line right before it
+- [ ] Public service methods, logins, creations, external calls and jobs have their `log.info`; what is unusual but goes on has `log.warn`
+- [ ] Messages carry the ids needed to find the record, with no personal data, and the class name comes from the `(%c{1})` of the pattern
+- [ ] `dev` and `test` show the SQL; `prod` shows only INFO and above, and no SQL
 - [ ] Every new or changed endpoint, public service method and repository method has its `<metodo>Test`, following the test model: `@SpringBootTest`, extends `AbstractTest` or `AbstractControllerTest`, real PostgreSQL with the test seed, IDs through `buscar`, no mocks
 - [ ] `./gradlew test` was run against the database, or the answer says plainly that it was not

@@ -101,6 +101,7 @@ The constructor validates, so an invalid object never exists. `criar` is the nam
 `core/domain/restaurante/Restaurante.java`
 
 ```java
+@Slf4j
 @Getter
 public class Restaurante {
 
@@ -135,12 +136,14 @@ public class Restaurante {
 
     private void validarNome(String nome) {
         if (nome == null || nome.isBlank()) {
+            log.error("O nome do restaurante é obrigatório!");
             throw new RestauranteInvalidoException("O nome do restaurante é obrigatório!");
         }
     }
 
     private void validarHorarioFuncionamento(LocalTime horaAbertura, LocalTime horaFechamento) {
         if (!horaAbertura.isBefore(horaFechamento)) {
+            log.error("A hora de abertura deve ser anterior à de fechamento!");
             throw new RestauranteInvalidoException("A hora de abertura deve ser anterior à de fechamento!");
         }
     }
@@ -199,6 +202,8 @@ public record RestauranteDTO(
 
 ### Use cases
 
+The logs of the `Logging` section of `SKILL.md` go here, in the use case and its abstract class. The domain logs only the `log.error` before its own `throw`, and the adapters, only external systems. The core controller and the web controller do not log.
+
 When two or more use cases of a resource share steps, the steps go to an abstract class in the resource package. Its fields and methods are `protected`, because only the subclasses use them. A use case that shares nothing does not extend it: it is a plain class with `@RequiredArgsConstructor`.
 
 `core/usecase/restaurante/RestauranteAbstractUseCase.java`
@@ -212,14 +217,14 @@ public abstract class RestauranteAbstractUseCase {
 
     protected Restaurante buscarRestaurante(UUID id) {
         return restauranteGateway.findById(id).orElseThrow(() -> {
-            log.error("Restaurante não encontrado! - ID: {}", id);
+            log.error("Restaurante não encontrado! - ID: [{}]", id);
             return new RestauranteNaoEncontradoException("Restaurante não encontrado!");
         });
     }
 
     protected void validarDono(Restaurante restaurante, UUID idUsuario) {
         if (!restaurante.pertenceAoUsuario(idUsuario)) {
-            log.error("O usuário não é o dono do restaurante! - Usuário: {}", idUsuario);
+            log.error("O usuário não é o dono do restaurante! - Usuário: [{}]", idUsuario);
             throw new UsuarioNaoDonoException("Somente o dono pode alterar o restaurante!");
         }
     }
@@ -229,13 +234,19 @@ public abstract class RestauranteAbstractUseCase {
 `core/usecase/restaurante/criar/CriarRestauranteUseCase.java`
 
 ```java
+@Slf4j
 @RequiredArgsConstructor
 public class CriarRestauranteUseCase {
 
     private final RestauranteGateway restauranteGateway;
 
     public RestauranteDTO executar(Restaurante restaurante) {
-        return RestauranteDTO.de(restauranteGateway.save(restaurante));
+        log.info("Salvando o restaurante... - Usuário: [{}]", restaurante.getIdUsuario());
+
+        var salvo = restauranteGateway.save(restaurante);
+        log.info("Restaurante salvo! - ID: [{}]", salvo.getId());
+
+        return RestauranteDTO.de(salvo);
     }
 }
 ```
@@ -243,6 +254,7 @@ public class CriarRestauranteUseCase {
 `core/usecase/restaurante/atualizar/AtualizarRestauranteUseCase.java`
 
 ```java
+@Slf4j
 public class AtualizarRestauranteUseCase extends RestauranteAbstractUseCase {
 
     public AtualizarRestauranteUseCase(RestauranteGateway restauranteGateway) {
@@ -250,6 +262,8 @@ public class AtualizarRestauranteUseCase extends RestauranteAbstractUseCase {
     }
 
     public RestauranteDTO executar(UUID id, Restaurante dados) {
+        log.info("Atualizando o restaurante... - ID: [{}] - Usuário: [{}]", id, dados.getIdUsuario());
+
         var restaurante = buscarRestaurante(id);
         validarDono(restaurante, dados.getIdUsuario());
 

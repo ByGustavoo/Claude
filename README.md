@@ -38,7 +38,7 @@ O conteúdo é separado por assunto, e cada pasta reúne a skill com tudo o que 
 |---|---|
 | 🗂️ `start-project` | Abrir um repositório desconhecido, auditá-lo e criar ou atualizar o `CLAUDE.md` e o `README.md` a partir de fatos verificados |
 | 🔍 `project-classifier` | Classificar o tipo do projeto com base em evidências reais e derivar o fluxo de publicação e as skills que se aplicam |
-| ☕ `java-mvc-clean-architecture` | Backend Java / Kotlin / Spring Boot — Spring MVC em camadas como padrão e Clean Architecture (`core` e `infra`) só quando pedida, com SOLID, JPA, transações, DTOs de Request e Response e semântica REST |
+| ☕ `java-mvc-clean-architecture` | Backend Java / Kotlin / Spring Boot — Spring MVC em camadas como padrão e Clean Architecture (`core` e `infra`) só quando pedida, com SOLID, JPA, transações, DTOs de Request e Response, semântica REST, logs e Docker |
 | 🎨 `elite-web-experience` | Qualquer trabalho de interface web — layout, componentes, CSS, tipografia, acessibilidade, responsividade e animações, inclusive as páginas de erro 404, 403 e de falha geral |
 | 🧹 `refactor-project` | Limpar e organizar um projeto inteiro sem mudar o comportamento — código sem uso, duplicação, visibilidade, métodos e classes grandes (SOLID) e pastas no padrão do PrismaAPI e do PrismaWeb |
 | ✅ `testing` | Definir e executar a estratégia de testes proporcional ao risco da mudança, antes de declarar qualquer trabalho concluído |
